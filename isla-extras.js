@@ -529,11 +529,11 @@ function drawDetails(o, z, t, push) {   // push(d, fn): cada detalle con su prop
       ctx.strokeStyle = '#22262E'; ctx.beginPath(); ctx.moveTo(bx + 0.02 * u, y0 - 0.12 * u); ctx.lineTo(bx + 0.06 * u, y0 - 0.115 * u); ctx.moveTo(bx - 0.05 * u, y0 - 0.1 * u); ctx.lineTo(bx - 0.015 * u, y0 - 0.1 * u); ctx.stroke(); }); }
     if (d === 'mas_flores') { for (const [a2, b0] of [[0.44, -0.34], [0.24, -0.4], [0.24, 0.4]]) { const [x, y] = enFrente(o, a2 * vis, 0); put(x + y + 0.01, () => { const cols = ['#B66DFF', '#F2614C', '#FFFFFF', '#FFC83D', '#E76F8A'], n = a2 > 0.4 ? 9 : 1;
         for (let i = 0; i < n; i++) { const [fx0, fy0] = enFrente(o, a2 * vis, n > 1 ? -0.34 + i * 0.085 : b0), [fx, fy] = P(fx0, fy0, z); ctx.fillStyle = '#3E9A4F'; ctx.fillRect(fx - 1, fy - U() * 0.06, 2, U() * 0.06); ctx.fillStyle = cols[(i + (b0 > 0 ? 2 : 0)) % 5]; ctx.beginPath(); ctx.arc(fx, fy - U() * 0.07, Math.max(2, U() * 0.03), 0, 7); ctx.fill(); } }); } }
-    if (d === 'chimenea') put(arriba + 0.03, () => {   // chimenea de ladrillo en el tejado, con humo
+    if (d === 'chimenea' || d === 'chimenea_rosa') put(arriba + 0.03, () => {   // chimenea de ladrillo en el tejado, con humo (blanco o rosa)
       const [x, y] = enFrente(o, 0, 0.16), zb = z + hTop - (plano ? 0 : 0.14), hh = plano ? 0.16 : 0.2;
       box(x - 0.045, y - 0.045, 0.09, 0.09, hh, zb, '#B5452E', { tcol: '#5A3A30' }); box(x - 0.055, y - 0.055, 0.11, 0.11, 0.025, zb + hh, '#8F3524', { tcol: '#3A2A26' });
       const [bx, by] = P(x, y, zb + hh + 0.03), u = U();
-      for (let i = 0; i < 3; i++) { const f2 = ((t * 0.45 + i / 3) % 1); ctx.fillStyle = `rgba(245,245,245,${0.75 * (1 - f2)})`; ctx.beginPath(); ctx.arc(bx + Math.sin(f2 * 5 + i) * 0.03 * u + f2 * 0.05 * u, by - f2 * 0.3 * u, (0.03 + f2 * 0.045) * u, 0, 7); ctx.fill(); } });
+      const rosa = d === 'chimenea_rosa', np2 = rosa ? 4 : 3, sz = rosa ? 1.5 : 1; for (let i = 0; i < np2; i++) { const f2 = ((t * 0.45 + i / np2) % 1); ctx.fillStyle = d === 'chimenea_rosa' ? `rgba(255,128,190,${0.85 * (1 - f2)})` : `rgba(245,245,245,${0.75 * (1 - f2)})`; ctx.beginPath(); ctx.arc(bx + Math.sin(f2 * 5 + i) * 0.03 * u + f2 * 0.05 * u, by - f2 * 0.3 * sz * u, (0.03 + f2 * 0.045) * sz * u, 0, 7); ctx.fill(); } });
     if (d === 'tobogan') { const [x, y] = pet(); put(x + y + 0.02, () => {   // tobogán en el jardín que se ve: escalera, plataforma y rampa
       const u = U(), h = 0.2;
       for (const [a, b] of [[-0.05, -0.04], [0.03, -0.04], [-0.05, 0.04], [0.03, 0.04]]) box(x - 0.1 + a, y + b - 0.008, 0.016, 0.016, h, z, '#3D7DD8');
@@ -542,6 +542,15 @@ function drawDetails(o, z, t, push) {   // push(d, fn): cada detalle con su prop
       ctx.strokeStyle = '#B5222F'; ctx.lineWidth = Math.max(1.5, u * 0.014); for (const b of [-0.045, 0.045]) { const p0 = P(x - 0.06, y + b, z + h + 0.045), p1 = P(x + 0.2, y + b, z + 0.045); ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke(); }
       ctx.strokeStyle = '#3D7DD8'; ctx.lineWidth = Math.max(1.5, u * 0.012); for (let i = 0; i <= 3; i++) { const p0 = P(x - 0.16 - (3 - i) * 0.02, y - 0.04, z + h * i / 3.6), p1 = P(x - 0.16 - (3 - i) * 0.02, y + 0.04, z + h * i / 3.6); ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke(); }
       for (const b of [-0.04, 0.04]) { const p0 = P(x - 0.225, y + b, z), p1 = P(x - 0.16, y + b, z + h + 0.02); ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke(); } }); }
+    if (d === 'refugio_gatos') { const lado = (enFrente(o, 0, 0.7)[0] + enFrente(o, 0, 0.7)[1] > enFrente(o, 0, -0.7)[0] + enFrente(o, 0, -0.7)[1]) ? 1 : -1;   // refugio para gatos en el jardín lateral que se ve: casetas de madera con su gato y un cuenco (sin cartel)
+      for (const [col, cg, fa, la] of [['#E9A93B', '#F4F4F0', 0.3, 0.62], ['#3D7DD8', '#7C7C80', -0.05, 0.72]]) { const [x, y] = enFrente(o, fa * vis, la * lado); put(x + y + 0.02, () => {
+      const u = U();
+      box(x - 0.08, y - 0.07, 0.16, 0.14, 0.13, z, '#C98C57', { tcol: '#B0784A' });
+      fillPoly([P(x - 0.09, y - 0.08, z + 0.13), P(x + 0.09, y - 0.08, z + 0.13), P(x + 0.09, y, z + 0.21), P(x - 0.09, y, z + 0.21)], shade(col, -0.15));
+      fillPoly([P(x - 0.09, y + 0.08, z + 0.13), P(x + 0.09, y + 0.08, z + 0.13), P(x + 0.09, y, z + 0.21), P(x - 0.09, y, z + 0.21)], col);
+      const [dx, dy] = P(x, y + 0.07, z); ctx.fillStyle = '#3A2A26'; ctx.beginPath(); ctx.ellipse(dx, dy - 0.055 * u, 0.032 * u, 0.045 * u, 0, Math.PI, 0); ctx.lineTo(dx + 0.032 * u, dy - 0.01 * u); ctx.lineTo(dx - 0.032 * u, dy - 0.01 * u); ctx.closePath(); ctx.fill();
+      drawCat(x + 0.12, y + 0.1, z, t + x, 1.0, cg);
+      const [bx, by] = P(x - 0.1, y + 0.13, z); ctx.fillStyle = '#E8384F'; ctx.beginPath(); ctx.ellipse(bx, by - 0.01 * u, 0.03 * u, 0.014 * u, 0, 0, 7); ctx.fill(); }); } }
     if (d === 'parque_gatos') { const [x, y] = pet(); put(x + y + 0.02, () => {   // parque para gatos: árbol rascador de dos pisos con un gato arriba y un ovillo
       const u = U();
       box(x - 0.11, y - 0.11, 0.22, 0.22, 0.025, z, '#C9B89A', { tcol: '#E2D3B8' });

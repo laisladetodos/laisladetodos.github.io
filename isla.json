@@ -1,8 +1,8 @@
 {
- "dia": 13,
+ "dia": 14,
  "habitantes": 242,
  "radio": 3.6,
- "actualizado": "2026-11-17",
+ "actualizado": "2026-11-28",
  "construcciones": [
   {
    "tipo": "casa",
@@ -13,7 +13,8 @@
    "nombre": "La primera casa de la isla",
    "pared": "#FFD1E0",
    "detalles": [
-    "corazon_tejado"
+    "corazon_tejado",
+    "chimenea_rosa"
    ]
   },
   {
@@ -71,7 +72,8 @@
    "detalles": [
     "gatos",
     "estatuas_gatos",
-    "parque_gatos"
+    "parque_gatos",
+    "refugio_gatos"
    ],
    "usuario": "@llapiz200"
   },
@@ -582,7 +584,7 @@
    "tipo": "negocio",
    "forma": "parque",
    "dia": 8,
-   "usuario": "@jnictgyhyct"
+   "usuario": "@mis20euroscarmen"
   },
   {
    "tipo": "negocio",
@@ -744,7 +746,7 @@
    "usuario": "@viooo3030"
   }
  ],
- "basicas": 157,
- "nuevos_hoy": 4,
+ "basicas": 159,
+ "nuevos_hoy": 5,
  "ferry_max_nuevos": 65
 }
