@@ -331,6 +331,7 @@ const API='https://api.tcgdex.net/v2/', ASSET='https://assets.tcgdex.net/';
 const H=3600e3, DAY=24*H;
 const LANG={es:{name:'Español',sh:'ES'},en:{name:'Inglés',sh:'EN'},ja:{name:'Japonés',sh:'JP'}};
 const POCKET=/^(A\d+[a-z]?|B\d+[a-z]?|P-[AB])$/;
+const cardSet=k=>k.id.slice(0,k.id.length-String(k.localId).length-1);const notPocket=k=>k&&!POCKET.test(cardSet(k))&&!/\/tcgp\//.test(k.image||'');
 const app=$('#app');
 let SNAP={};try{const t=$('#snap').textContent.trim();if(t&&t[0]==='{')SNAP=JSON.parse(t)}catch(e){}
 if(SNAP.gen){const[y,m,d]=SNAP.gen.split('-');$('#gen').textContent=`${d}/${m}/${y}`}
@@ -425,7 +426,7 @@ const sealedOf=(lang,id)=>{const e=expOf(lang,id);const all=e&&SNAP.exp&&SNAP.ex
 
 /* ---------- equivalencias entre idiomas ---------- */
 const PROMO=/^(SV-P|S-P|SM-P|XY-P|BW-P|M-P|svp|swshp|smp|xyp|bwp|mep|basep|np|dpp|hgssp)$/i;
-async function pickCand(cands,c,tl){
+async function pickCand(cands,c,tl){cands=(cands||[]).filter(notPocket);
  const src=await setDate(c.lang,c.setId);let best=null,bs=Infinity;
  for(const k of cands.slice(0,25)){const sid=k.id.slice(0,k.id.length-String(k.localId).length-1);const d=await setDate(tl,sid);let sc;
   if(!src||!d)sc=5000;else{const diff=(Date.parse(d)-Date.parse(src))/DAY;sc=tl==='ja'?(diff<=0?-diff:3*diff+400):(diff>=0?diff:-3*diff+400)}
@@ -433,7 +434,7 @@ async function pickCand(cands,c,tl){
  return best}
 async function findEq(c){
  if(c.cat!=='pokemon'||!c.dex.length||!c.ill)return null;
- const tl=c.lang==='ja'?'en':'ja';const key='eq:'+c.lang+':'+c.id;
+ const tl=c.lang==='ja'?'en':'ja';const key='eq2:'+c.lang+':'+c.id;
  let tid;const ch=await store.get(key);
  if(ch&&Date.now()-ch.t<30*DAY)tid=ch.v;else{
   const base=`${tl}/cards?dexId=eq:${c.dex[0]}&illustrator=eq:${enc(c.ill)}`;
@@ -487,11 +488,11 @@ function setTile(lang,s,sealed){const n=sealedOf(lang,s.id).length;const logo=se
 let hitT=0;
 async function hits(lang,q,stop){const box=$('#hits');if(!box)return;const my=++hitT;if(q.length<3){box.innerHTML='';return}
  box.innerHTML=`<h2>Cartas que se llaman «${esc(q)}»</h2>`+loading('Buscando en todas las colecciones…');
- let res=[];try{res=await api(`${lang}/cards?name=${enc(q)}&pagination:itemsPerPage=36`,DAY)||[]}catch(e){}
+ let res=[];try{res=(await api(`${lang}/cards?name=${enc(q)}&pagination:itemsPerPage=80`,DAY)||[]).filter(notPocket).slice(0,36)}catch(e){}
  if(stop()||my!==hitT)return;
  if(!res.length){box.innerHTML='';return}
  const cards=res.map(b=>({id:b.id,lid:b.localId,name:b.name,img:b.image||null,lang,setId:b.id.slice(0,b.id.length-String(b.localId).length-1),rk:-1}));
- box.innerHTML=`<h2>Cartas que se llaman «${esc(q)}»</h2><p class="lede">Primeros ${cards.length} resultados en todas las colecciones. Pulsa una para ver sus precios.</p><div class="grid mini">${cards.map((c,i)=>tileHTML(c,i,lang)).join('')}</div>`;
+ box.innerHTML=`<h2>Cartas que se llaman «${esc(q)}»</h2><p class="lede">${cards.length===1?'1 resultado':`${cards.length===36?'Primeros ':''}${cards.length} resultados`} en todas las colecciones. Pulsa una para ver sus precios.</p><div class="grid mini">${cards.map((c,i)=>tileHTML(c,i,lang)).join('')}</div>`;
  $$('.card',box).forEach((el,i)=>{const c=cards[i];c.loaded=false;paintTile(el,c,lang);el.querySelector('.no').textContent=(setInfo(lang,c.setId)||{}).name||c.setId;el.querySelector('.open').onclick=()=>openCard(c,lang)})}
 
 /* ---------- vista: cartas de una colección ---------- */
@@ -636,7 +637,7 @@ window.__pimf=function(el){let a=[];try{a=JSON.parse(el.dataset.alt||'[]')}catch
 /* ---------- portadas de respaldo: si una colección no tiene logo, se usan sus propias cartas ---------- */
 const COVQ=[];let covRun=0;
 function covNext(){while(covRun<3&&COVQ.length){const job=COVQ.shift();covRun++;job().catch(()=>{}).finally(()=>{covRun--;covNext()})}}
-async function coverImgs(lang,id){const key='cov5:'+lang+':'+id;const ch=await store.get(key);if(ch&&ch.v&&Date.now()-ch.t<30*DAY)return ch.v;
+async function coverImgs(lang,id){const key='cov6:'+lang+':'+id;const ch=await store.get(key);if(ch&&ch.v&&Date.now()-ch.t<30*DAY)return ch.v;
  const v={imgs:[],intl:false};
  try{const d=await api(`${lang}/sets/${enc(id)}`,7*DAY);const all=(d&&d.cards)||[];
   if(lang!=='ja'){const sid=d&&d.serie&&d.serie.id;const rv=all.slice().reverse();const cards=[...rv.filter(b=>/^\d+$/.test(b.localId)),...rv.filter(b=>!/^\d+$/.test(b.localId))].slice(0,3);
