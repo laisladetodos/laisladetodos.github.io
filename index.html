@@ -283,6 +283,9 @@ dialog.modal::backdrop{background:#0b1030cc;backdrop-filter:blur(3px)}
 .prod .pr b{font-family:"Lilita One",system-ui,sans-serif;font-weight:400;font-size:26px;color:var(--red);white-space:nowrap}
 .prod .pr span{font-size:13px;font-weight:700;color:var(--soft);white-space:nowrap}
 .prod .links{margin-top:10px}
+.prod .m .tag{white-space:normal;max-width:100%}
+.prod .incs{font-size:12.5px;font-weight:700;color:var(--soft);margin-top:6px;line-height:1.35}
+.pbox.inc h3{color:var(--ink)}.incl{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:5px}.incl li{position:relative;padding-left:20px;font-weight:600;font-size:14.5px}.incl li::before{content:'';position:absolute;left:2px;top:.42em;width:11px;height:11px;background:var(--yel);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
 .prod .links a{min-height:36px;font-size:13px;padding:5px 10px}
 .info{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:12px 16px;margin:14px 0;font-size:14.5px;font-weight:600;color:var(--soft)}
 .info b{color:var(--ink)}
@@ -812,6 +815,105 @@ function trName(name,lang,setId){if(lang==='en')return name;let n=name;
  const m=/^(.+?) ((?:\d+-Pack |Premium Checklane )?Blister|(?:Ultra[- ]|Super[- ])?Premium (?:Figure )?Collection|Special Collection|Poster Collection|Binder Collection|Pin Collection|Figure Collection|Collection Box|Collection|Mini Tins?|Tins?|League Battle Deck|Battle Deck|Theme Deck|Trainer Kit|Starter Deck)$/i.exec(n);
  if(m&&!/^(Booster|Elite|Pok[eé]mon Center)$/i.test(m[1]))n=m[2]+' · '+m[1];
  for(const[re,to]of STR)n=n.replace(re,to);return n}
+/* ---------- qué incluye cada producto (en español, para los tres idiomas) ---------- */
+const ERA=d=>{d=String(d||'');return !d?'sv':d<'2011'?'old':d<'2014'?'bw':d<'2017'?'xy':d<'2020'?'sm':d<'2023'?'swsh':'sv'};
+const ETBN={g1:8,xy12:8,'sm3.5':10,'sm7.5':10,sm115:10,'swsh3.5':10,'swsh4.5':10,cel25:10,'swsh10.5':10,'swsh12.5':10};
+const PACKC={cel25:4,'swsh12.5':10};
+const JABOX={SV2a:[20,7],SV4a:[10,10],SV8a:[10,10],M2a:[10,10],S12a:[10,10],S8b:[10,10],S4a:[10,10],SM12a:[10,10],SM8b:[10,10]};
+function expBase(lang,sid){const e=expOf(lang,sid);if(!e)return'';const ns=(SNAP.exp[e]||[]).map(p=>p[1].split(' ').map(cln));let q=ns.length>1?ns[0]:[];for(const w of ns){let i=0;while(i<q.length&&i<w.length&&q[i]===w[i])i++;q=q.slice(0,i)}while(q.length&&/^(Booster|Boosters|Box|Elite|Trainer|Build|Sleeved|Fun|Pack|Premium|Special|Collection|Deck|Starter|Center|Set|Case|Display)$/i.test(q[q.length-1]))q.pop();if(q.length)return q.join(' ');const b=(SNAP.exp[e]||[]).map(p=>/^(.+?) Booster$/i.exec(p[1])).find(Boolean);return b?b[1]:''}
+function stripSet(name,sid){const en=SNAPIDX.en.get(sid);const pf=[...new Set([en&&en.name,expPrefix('en',sid),expPrefix('ja',sid),expBase('ja',sid)].filter(Boolean))].sort((a,b)=>b.length-a.length);let n=name;
+ for(const q of pf){const k=q.split(' ').length,w=n.split(' ');if(w.length>k&&w.slice(0,k).map(cln).join(' ')===q){n=w.slice(k).join(' ').replace(/^[\s:–-]+/,'');break}}return n}
+function featOf(rest){let f=rest.replace(/^(Collection|Tins?|Box)\s*:\s*/i,'').replace(/\((?:\d+ (?:Boosters?|Cards?))\)/gi,'').replace(/\b(Version \d+|Pok[eé]mon Center Version)\b/gi,'')
+  .replace(/\bCollector[’']s\b/gi,' ').replace(/\b(Ultra[- ]Premium|Super[- ]Premium|Premium|Special|Figure|Pin|Poster|Binder|Playmat|Deluxe|Illustration|Special Illustration|Tech Sticker|Premium Checklane|Checklane|Treasures|Big|Card|League|Battle|Theme|Starter|Build & Battle)\b/gi,' ').replace(/\((?:US|EU|Asia)[^)]*\)/gi,'')
+  .replace(/\b(\d+-Pack|Collection|Box|Mini Tins?|Tins?|Blister|Deck|Set|Display|Bundle|Booster|Case|Chest|Collector|Kit)\b/gi,' ').replace(/\s+/g,' ').replace(/^[\s:,&-]+|[\s:,&-]+$/g,'').trim();
+ return f.length>1&&f.length<40?f:''}
+function contentsOf(p,lang,s){const[id,name,cat]=p;const sid=s&&s.id||'';const sn=(lang==='ja'&&(expBase('ja',sid)||((SNAPIDX.en.get(JA2EN[sid]||'')||{}).name)))||(s&&s.name)||'la colección';const date=(s&&s.date)||String(p[8]||'');const era=ERA(date);const ja=lang==='ja';
+ const live=date>='2023'?'JCC Pokémon Live':'JCC Pokémon Online';const rest=stripSet(name,sid);const feat=featOf(rest);const esn=trName(name,'es',sid);
+ const nB=(()=>{const m=/\((\d+) Boosters?\)/i.exec(name)||/\b(\d+)-Pack\b/i.exec(name);return m?+m[1]:null})();const nC=(()=>{const m=/\((\d+) Cards?\)/i.exec(name);return m?+m[1]:null})();
+ const per=nC||(ja?((JABOX[sid]||[0,5])[1]):(PACKC[sid]||(date>='2011'?10:null)));
+ const sob=(n,c)=>`${n} ${n===1?'sobre':'sobres'} de ${sn}${c&&per?` (${per} cartas ${n===1?'':'cada uno'})`.replace(' )',')'):''}`;
+ const R=(items,exact,note)=>({items,exact:!!exact,note:note||''});
+ const promo=feat?`1 carta promocional foil de ${feat}`:'1 carta promocional foil';
+ // sets de cartas sueltas
+ if(cat==='pcg'){const r=rest.toLowerCase();return R([/reverse/.test(r)?`Todas las cartas de la colección principal de ${sn} en versión reverse holo`:/full/.test(r)?`Todas las cartas de ${sn}, incluidas las secretas`:/main/.test(r)?`Todas las cartas de la colección principal de ${sn} (1 de cada)`:/trainer|energy/.test(r)?`Todas las cartas de Entrenador y Energía especial de ${sn}`:`Juego completo: ${esn}`,'Cartas sueltas, sin sobres'],true)}
+ // cases precintados
+ if(/\bCase\b/.test(name)){const CR=/(?:^|\s)(\d{1,2})\s+((?:Booster|Elite|Sleeved|Build|Mini|Premium|Mega|Pok[eé]mon|Tech|Special|Collection|ex|V)\b.*?)\s+Case$/i;const m=CR.exec(rest)||CR.exec(name);const inner=m?trName(m[2],'es',sid):trName(rest.replace(/\s*Case$/i,''),'es',sid);
+  return R([m?`${m[1]} × ${inner}`:`Varias unidades de: ${inner}`,'Precintado de fábrica, como lo recibe la tienda'],!!m)}
+ // expositores de otros productos
+ if(/Display$/i.test(name)&&!/Booster Display$/i.test(name)){
+  if(/Mini Tin/i.test(name))return R(['10 minilatas surtidas','Cada minilata: 2 sobres, 1 carta de ilustración y 1 hoja de pegatinas'],false);
+  if(/Build & Battle/i.test(name))return R(['10 Cajas Construye y Combate','Cada caja: 4 sobres, 1 baraja de 40 cartas y 1 carta promocional'],false);
+  if(/Booster Bundle/i.test(name))return R(['Varios Lotes de Sobres (expositor de tienda)','Cada lote: 6 sobres de '+sn],false);
+  if(/Sticker/i.test(name))return R(['Varias Colecciones con Pegatinas surtidas','Cada una: 3 sobres, 1 carta promocional y 1 hoja de pegatinas'],false);
+  if(/Blister/i.test(name))return R(['Varios blísteres surtidos (expositor de tienda)'],false);
+  return R([`Expositor con varias unidades de: ${trName(rest.replace(/\s*Display$/i,''),'es',sid)}`],false)}
+ // caja de sobres
+ if(cat==='di'&&!/Bundle/i.test(name)){
+  if(ja){const b=JABOX[sid];const n=nB||(b?b[0]:30);return R([`${n} sobres de ${sn} (${b?b[1]:5} cartas cada uno)`,'Caja japonesa precintada'],!!(nB||b))}
+  if(/Enhanced/i.test(name))return R([`36 sobres de ${sn} (10 cartas cada uno)`,'1 carta promocional exclusiva de la caja mejorada'],false);
+  if(/Half|18 Boosters/i.test(name))return R([sob(18,1)],true);
+  return R([sob(nB||36,1)],!!nB||date>='2011')}
+ // lote de sobres
+ if(/Booster Bundle/i.test(name))return R([sob(6,1)],true);
+ // sobre suelto
+ if(cat==='bo'){
+  if(/Fun Pack/i.test(name))return R([`1 sobre promocional${nC?` de ${nC} cartas`:''}`],!!nC);
+  if(/Sleeved/i.test(name))return R([sob(1,1),'Funda protectora de cartón (versión para tiendas)'],true);
+  if(/Promo/i.test(name))return R([`Sobre promocional: ${esn}`],false);
+  if(!/Booster|Pack/i.test(name))return R([esn,'Producto promocional de la colección'],false);
+  return R([sob(1,1)],true)}
+ // caja de entrenador élite
+ if(cat==='etb'||/Elite Trainer Box/i.test(name)){const pc=/Pok[eé]mon Center/i.test(name);const sv=date>='2023-03'||/^(sv|me)$/.test(s&&s.serieId||'');let n=ETBN[sid]||(sv?9:8);if(pc)n+=2;
+  const v=/\(([^)]+)\)/.exec(name);const it=[sob(n,1)];if(sv)it.push('1 carta promocional foil de arte completo');if(pc)it.push('1 carta promocional extra con el sello de Pokémon Center');
+  it.push('65 fundas para cartas','45 cartas de Energía','1 guía del jugador de la expansión','6 dados contadores de daño','1 dado para lanzar la moneda','2 marcadores acrílicos de estado','Caja de coleccionista con 4 separadores',`1 carta con código para ${live}`);
+  return R(it,false,v&&!/Exclusive/i.test(v[1])?`Versión ${v[1]}`:'')}
+ // construye y combate
+ if(/Build & Battle Stadium/i.test(name))return R(['12 sobres de '+sn,'2 barajas de 40 cartas listas para jugar','Cartas promocionales foil','Contadores de daño, marcadores y moneda','Guía rápida de reglas'],false);
+ if(/Build & Battle/i.test(name))return R(['4 sobres de '+sn,'1 baraja de 40 cartas lista para jugar','1 de las 4 cartas promocionales foil de la presentación','Guía rápida de reglas'],false);
+ // blísteres
+ if((cat==='bl'||/Blister/i.test(name))&&/Blister|Pack|Sticker|Checklane/i.test(name)){
+  if(/Tech Sticker/i.test(name))return R(['3 sobres de '+sn,promo,'1 hoja de pegatinas'],false);
+  if(/Premium Checklane/i.test(name))return R(['2 sobres de '+sn,promo,'1 moneda'],false);
+  if(/Checklane/i.test(name))return R(['1 sobre de '+sn,promo,'1 moneda'],false);
+  const n=nB||1;const it=[sob(n,0),promo];if(/\bPin\b/i.test(name))it.push('1 pin coleccionable');if(n===1||era!=='sv')it.push('1 moneda');return R(it,false,nB?`${nB} ${nB===1?'sobre':'sobres'} según el nombre del producto`:'')}
+ // latas
+ if(cat==='ti'||/\bTins?\b/i.test(name)){
+  const m=/(\d+)[- ](?:Pack )?Mini Tins?/i.exec(name)||/Mini Tins? (\d+)-Pack/i.exec(name)||/(\d+)-Tin\b/i.exec(name);
+  if(m)return R([`${m[1]} minilatas`,'Cada minilata: 2 sobres, 1 carta de ilustración y 1 hoja de pegatinas'],false,`${m[1]} minilatas según el nombre del producto`);
+  if(/Mini Tin Bundle/i.test(name))return R(['Varias minilatas agrupadas','Cada minilata: 2 sobres, 1 carta de ilustración y 1 hoja de pegatinas'],false);
+  if(/Mini Tin/i.test(name))return R(['2 sobres de '+sn,feat?`1 carta de ilustración de ${feat}`:'1 carta de ilustración','1 hoja de pegatinas','Minilata metálica coleccionable'],false);
+  return R([era==='sv'?'4 o 5 sobres':'4 sobres',promo,`1 carta con código para ${live}`,'Lata metálica coleccionable'],false)}
+ // barajas
+ if(cat==='td'){
+  if(/League Battle Deck/i.test(name))return R(['1 baraja de 60 cartas lista para torneo'+(feat?` con ${feat}`:''),'65 fundas para cartas','Contadores de daño, marcadores de estado y moneda','Caja para la baraja',`1 carta con código para ${live}`],false);
+  if(/Battle Deck/i.test(name))return R(['1 baraja de 60 cartas lista para jugar'+(feat?` con ${feat}`:''),'Guía rápida y hoja de referencia','Contadores de daño, marcadores de estado y moneda','Caja para la baraja',`1 carta con código para ${live}`],false);
+  if(/Starter Set|2-Player/i.test(name))return R(['2 barajas listas para jugar','Tablero de juego','Guía de reglas','Contadores de daño y moneda'],false);
+  return R(['1 baraja temática de 60 cartas lista para jugar'+(feat?` (${feat})`:''),'Contadores de daño y moneda','Guía de reglas','Caja para la baraja',...(date>='2011'?[`1 carta con código para ${live}`]:[])],false)}
+ if(cat==='tk'||/Trainer Kit/i.test(name))return R(['2 barajas de 30 cartas listas para jugar','Tablero de juego plegable','Guía de reglas para aprender a jugar','Contadores de daño y moneda',`1 carta con código para ${live}`],false);
+ // colecciones y cajas
+ const r=name;
+ if(/Ultra[- ]Premium/i.test(r))return R(['Unos 16 sobres de '+sn,'Varias cartas promocionales foil'+(feat?` de ${feat}`:''),'Carta metálica o de gran tamaño','Accesorios: fundas, dados, marcadores y caja de coleccionista',`1 carta con código para ${live}`],false);
+ if(/Super[- ]Premium/i.test(r))return R(['Unos 10 sobres de '+sn,'Varias cartas promocionales foil','Carta de gran tamaño','Accesorios de juego',`1 carta con código para ${live}`],false);
+ if(/Premium Figure/i.test(r))return R(['Varios sobres de '+sn,'Cartas promocionales foil'+(feat?` de ${feat}`:''),feat?`Figura de ${feat}`:'Figura coleccionable',`1 carta con código para ${live}`],false);
+ if(/Poster/i.test(r))return R(['3 sobres de '+sn,promo,feat?`1 póster de ${feat}`:'1 póster'],false);
+ if(/Pin/i.test(r))return R(['3 sobres de '+sn,promo,feat?`1 pin de ${feat}`:'1 pin coleccionable'],false);
+ if(/Binder/i.test(r))return R(['Archivador para cartas','Varios sobres de '+sn,'1 carta promocional foil'],false);
+ if(/Playmat/i.test(r))return R(['Tapete de juego','Varios sobres de '+sn,'Cartas promocionales foil'],false);
+ if(/Tech Sticker/i.test(r))return R(['3 sobres de '+sn,promo,'1 hoja de pegatinas'],false);
+ if(/Figure/i.test(r))return R(['Varios sobres de '+sn,feat?`Figura de ${feat}`:'Figura coleccionable',promo],false);
+ if(/Premium Collection/i.test(r))return R(['Entre 6 y 8 sobres de '+sn,'Cartas promocionales foil'+(feat?` de ${feat}`:''),'Carta de gran tamaño o accesorio especial',`1 carta con código para ${live}`],false);
+ if(/Illustration Collection/i.test(r))return R(['Varios sobres de '+sn,'Carta promocional de ilustración'+(feat?` de ${feat}`:''),'Expositor o carta de gran tamaño'],false);
+ if(/Chest/i.test(r))return R(['Cofre metálico coleccionable','Varios sobres','Cartas promocionales foil','Pegatinas y accesorios'],false);
+ if(/Battle Academy/i.test(r))return R(['3 barajas listas para jugar','Tablero de juego','Guías para aprender a jugar','Contadores de daño, marcadores y monedas'],false);
+ if(/Toolkit/i.test(r))return R(['Sobres de varias colecciones','Cartas de Energía y fundas','Accesorios y guía para construir barajas'],false);
+ if(ja)return R([esn,'Producto japonés: el contenido exacto varía según la edición'],false);
+ if(/\b(ex|V|VMAX|VSTAR|GX|EX)\b.*\b(Box|Collection)\b|Collection\b/i.test(r))return R(['4 sobres de '+sn,promo,feat?`1 carta de gran tamaño de ${feat}`:'1 carta de gran tamaño',`1 carta con código para ${live}`],false);
+ if(cat==='lo')return R([`Lote de cartas sueltas: ${rest}`],false);
+ return R([`${esn}`,'Sobres y cartas promocionales según la edición'],false)}
+function incShort(p,lang,set,cat){if(cat==='bo'||cat==='pcg')return'';const c=contentsOf(p,lang,set);if(c.items.length<2&&!/^\d+ (sobres|minilatas|×)/.test(c.items[0]||''))return'';
+ const sn=set&&set.name||'';let f=(c.items[0]||'').replace(' de '+sn,'').replace(/^(Unos|Entre) /,m=>m);const more=c.items.length-1-(/^Precintado/.test(c.items[1]||'')?1:0);
+ return `<div class="incs">Incluye: ${esc(f)}${more>0?` y ${more} ${more===1?'cosa':'cosas'} más`:''}</div>`}
+function incHTML(c){if(!c||!c.items.length)return'';return `<div class="pbox inc"><h3>✦ Qué incluye</h3>${c.note?`<p class="src">${esc(c.note)}</p>`:''}<ul class="incl">${c.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul><p class="src" style="margin:8px 0 0">${c.exact?'Contenido según el propio producto.':'Contenido habitual de este tipo de producto en esa época: puede variar un poco según la edición.'}</p></div>`}
 const SS={q:'',sort:'cat',cat:'',us:false};
 async function viewSealedList(lang,_s,stop){
  loadSealImgs();
@@ -859,7 +961,7 @@ function prodHTML(p,nm,lang,s,ctx){const[id,name,cat,trend,low,avg,avg7,avg30]=p
  const imgH=im?`<img loading="lazy" src="${esc(im.u)}" alt="${esc(nm)}" onerror="this.parentNode.classList.remove('hasimg');this.remove()">${im.lbl?`<span class="iclbl">${esc(im.lbl)}</span>`:''}`:LG.length?`<img loading="lazy" src="${esc(LG[0])}" alt="${esc(nm)}" data-alt="${esc(JSON.stringify(LG.slice(1)))}" onerror="__pimf(this)">`:'';
  return `<article class="prod" data-pid="${esc(String(id))}"><button type="button" class="ic${im?' hasimg':LG.length?' hasimg logoimg':''}" aria-label="Ver ${esc(nm)} en grande">${scIcon(cat,SCOL[cat]||'#555')}${imgH}</button><div><h3><button type="button" class="pt">${esc(nm)}</button></h3>${nm!==name?`<div class="orig">${esc(name)}</div>`:''}${s?`<div class="orig">${esc(s.name)}</div>`:''}
  <div class="pr"><b>${pos(trend)?eur(trend):'Sin precio'}</b>${pos(avg30)?`<span>Media 30 días ${eur(avg30)}</span>`:''}${pos(low)?`<span>Desde ${eur(low)}</span>`:''}${tr!=null?`<span class="${tr>=0?'up':'dn'}">${tr>=0?'▲':'▼'} ${Math.abs(tr).toFixed(0)} %</span>`:''}</div>
- <div class="m" style="margin-top:6px">${USONLY.test(name)?'<span class="tag new">Exclusivo EE. UU.</span>':''}${/\bCase\b/.test(name)?'<span class="tag">Case: varias unidades precintadas</span>':''}<span class="tag">${(SCAT[cat]||['Otros'])[0]}</span></div>
+ ${incShort(p,lang,set,cat)}<div class="m" style="margin-top:6px">${USONLY.test(name)?'<span class="tag new">Exclusivo EE. UU.</span>':''}${/\bCase\b/.test(name)?'<span class="tag">Case: varias unidades precintadas</span>':''}<span class="tag">${(SCAT[cat]||['Otros'])[0]}</span></div>
  <div class="links"><a class="btn" target="_blank" rel="noopener" href="${cmLink(name)}">Cardmarket</a><a class="btn y" target="_blank" rel="noopener" href="https://www.google.es/search?tbm=shop&q=${enc(shopQ(p,nm,lang,set))}" title="Buscar este producto en tiendas de España">Tiendas en España</a></div></div></article>`}
 function openProd(pid){const d=PRODS.get(String(pid));if(!d)return;const{p,nm,lang,s}=d;const[id,name,cat,trend,low,avg,avg7,avg30,added]=p;
  const tr=pos(avg7)&&pos(avg30)?(avg7/avg30-1)*100:null;const L=prodImgs(id,lang,true);const t=SI.tp&&SI.tp.m&&SI.tp.m[String(id)];
@@ -872,7 +974,7 @@ function openProd(pid){const d=PRODS.get(String(pid));if(!d)return;const{p,nm,la
  <div><div class="mh"><h2>${esc(nm)}</h2><p class="sub">${s?esc(s.name)+' · ':''}Producto en ${LANG[lang].name.toLowerCase()}</p></div>
  ${nm!==name?`<p class="src">Nombre en Cardmarket: ${esc(name)}</p>`:''}
  <div class="facts"><span class="tag">${(SCAT[cat]||['Otros'])[0]}</span>${USONLY.test(name)?'<span class="tag new">Exclusivo EE. UU.</span>':''}${/\bCase\b/.test(name)?'<span class="tag">Case: varias unidades precintadas</span>':''}${s&&s.date?`<span class="tag">Colección de ${fdate(s.date)}</span>`:''}${dt?`<span class="tag">En Cardmarket desde ${dt}</span>`:''}</div>
- <div class="pp"><div class="pbox"><h3><i class="flag ${lang}"></i>Precio en España<span class="big">${pos(trend)?eur(trend):'Sin precio'}</span></h3><p class="src">Cardmarket · precios en euros${lang==='es'?'. Cardmarket agrupa el mismo producto en todos los idiomas europeos: al comprar, filtra por «Español»':lang==='ja'?' de la edición japonesa':''}.</p>${tab}
+ <div class="pp">${incHTML(contentsOf(p,lang,s))}<div class="pbox"><h3><i class="flag ${lang}"></i>Precio en España<span class="big">${pos(trend)?eur(trend):'Sin precio'}</span></h3><p class="src">Cardmarket · precios en euros${lang==='es'?'. Cardmarket agrupa el mismo producto en todos los idiomas europeos: al comprar, filtra por «Español»':lang==='ja'?' de la edición japonesa':''}.</p>${tab}
  <div class="links"><a class="btn" target="_blank" rel="noopener" href="${cmLink(name)}">Ver en Cardmarket</a><a class="btn y" target="_blank" rel="noopener" href="https://www.google.es/search?tbm=shop&q=${enc(shopQ(p,nm,lang,s))}">Buscar este producto en tiendas de España</a>${t&&lang!=='es'?`<a class="btn" target="_blank" rel="noopener" href="https://www.tcgplayer.com/product/${enc(t)}">Ver en TCGplayer</a>`:''}</div></div></div>
  ${s?`<div class="links" style="margin-top:12px"><a class="btn" href="#/cards/${lang}/${enc(s.id)}"><i class="flag ${lang}"></i>Ver las cartas de ${esc(s.name)}</a></div>`:''}</div></div>`;
  $('.mx',modal).onclick=()=>modal.close();$$('.mbody a[href^="#/"]',modal).forEach(a=>a.addEventListener('click',()=>modal.close()));if(!modal.open)modal.showModal()}
