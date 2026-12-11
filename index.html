@@ -372,7 +372,7 @@ async function loadSets(lang){
  if(SETS[lang])return SETS[lang];
  const m=new Map([...SNAPIDX[lang]].map(([k,v])=>[k,{...v}]));
  let live=null;try{live=await api(lang+'/sets',12*H)}catch(e){}
- if(live)for(const s of live){if(POCKET.test(s.id))continue;const o=m.get(s.id)||{id:s.id,idExp:0,fresh:!!SNAP.sets};o.name=s.name||o.name;if(s.logo)o.logo=s.logo;if(s.symbol)o.symbol=s.symbol;if(s.cardCount){o.official=s.cardCount.official;o.total=s.cardCount.total}m.set(s.id,o)}
+ if(live)for(const s of live){if(POCKET.test(s.id))continue;const o=m.get(s.id)||{id:s.id,idExp:0,fresh:!!SNAP.sets};o.name=s.name||o.name;if(s.logo)o.logo=s.logo;if(s.symbol)o.symbol=s.symbol;if(s.cardCount){o.official=s.cardCount.official;o.total=s.cardCount.total}if((lang==='ja'&&/^CS/.test(s.id))||o.total===0)o.hidden=true;m.set(s.id,o)}
  if(!m.size)throw new Error('sin colecciones');
  const arr=[...m.values()];SETS[lang]=arr;
  const miss=arr.filter(s=>!s.date);
@@ -442,7 +442,7 @@ async function viewSets(lang,_s,stop){
   $('#list').innerHTML=html;hits(lang,q,stop)};
  let t;$('#q').oninput=()=>{clearTimeout(t);t=setTimeout(draw,160)};$('#sort').onchange=draw;$('#serie').onchange=draw;draw();redraw=()=>{const y=scrollY;const f=document.activeElement===$('#q');$('#list').innerHTML&&draw();scrollTo(0,y);if(f)$('#q').focus()}}
 function setTile(lang,s,sealed){const n=sealedOf(lang,s.id).length;const logo=setCover(lang,s);
- return `<a class="set" href="#/${sealed?'sealed':'cards'}/${lang}/${enc(s.id)}"><div class="logo">${logo}</div><h3>${s.symbol?`<img loading="lazy" src="${esc(s.symbol)}.webp" alt="" onerror="this.remove()">`:''}${esc(s.name)}</h3>
+ return `<a class="set" href="#/${sealed?'sealed':'cards'}/${lang}/${enc(s.id)}"><div class="logo" data-l="${lang}" data-id="${esc(s.id)}">${logo}</div><h3>${s.symbol?`<img loading="lazy" src="${esc(s.symbol)}.webp" alt="" onerror="this.remove()">`:''}${esc(s.name)}</h3>
  <div class="m">${s.date?`<span class="tag">${fdate(s.date)}</span>`:''}${s.total?`<span class="tag">${s.official&&s.official!==s.total?`${s.official} + ${s.total-s.official}`:s.total} cartas</span>`:''}${s.abbr?`<span class="tag">${esc(s.abbr)}</span>`:`<span class="tag">${esc(s.id)}</span>`}${n?`<span class="tag sl">${n} sellados</span>`:''}${s.fresh?'<span class="tag new">Nueva</span>':''}</div>${sealed||''}</a>`}
 let hitT=0;
 async function hits(lang,q,stop){const box=$('#hits');if(!box)return;const my=++hitT;if(q.length<3){box.innerHTML='';return}
@@ -516,8 +516,8 @@ async function fillPSA(c){const ko=$('#kopen');if(ko)ko.onclick=e=>{e.preventDef
 const psa10=v=>{if(!v||!v.g)return null;const x=v.g['10'];return x?x.usd*USD_EUR:null};
 /* ---------- imágenes: cadena de respaldos ---------- */
 const LIM='https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpc/';
-const LIMOK=/^(SM|SV|S\d|M\d|MBG|MC|MF)/;
-const limImg=(sid,lid,sz)=>{const n=parseInt(lid,10);return isNaN(n)?null:`${LIM}${sid}/${sid}_${n}_R_JP_${sz}.png`};
+const LIMOK=/^(SM|SV|S\d|S-P|M\d|M-P|MBG|MC|MF|WCS)/;const LIMALIAS={'SV-P':'SVP','M-P':'MP','SM-P':'SMP','S-P':'SP'};
+const limImg=(sid,lid,sz)=>{const n=parseInt(lid,10);const k=LIMALIAS[sid]||sid;return isNaN(n)||/[+]/.test(k)?null:`${LIM}${k}/${k}_${n}_R_JP_${sz}.png`};
 window.__imf=function(el){let a=[];try{a=JSON.parse(el.dataset.alt||'[]')}catch(e){}const n=a.shift();el.dataset.alt=JSON.stringify(a);const box=el.parentNode;if(!box)return;
  if(n){el.src=n[0];const b=box.querySelector('.eqb');if(n[1]){if(b)b.textContent=n[1];else{const sp=document.createElement('span');sp.className='eqb';sp.textContent=n[1];box.appendChild(sp)}}else if(b)b.remove()}
  else{box.classList.add('noimg');if(box.classList.contains('art')){const ph=document.createElement('div');ph.className='ph';ph.innerHTML='<b></b><small>Sin imagen</small>';ph.firstChild.textContent=el.alt;box.appendChild(ph)}el.remove()}};
@@ -537,6 +537,26 @@ function setCover(lang,s){const tx=`<span class="tx">${esc(s.name)}</span>`;cons
  if(lang!=='ja'&&s.serieId&&s.total>2){const n=s.total,u=(l,x)=>`${ASSET}${l}/${s.serieId}/${s.id}/${x}/low.webp`;
   return `<div class="fan">${[n-2,n-1,n].map(x=>{const L=[...new Set([u(lang,String(x).padStart(3,'0')),u(lang,x),u('en',String(x).padStart(3,'0')),u('en',x)])];return `<img loading="lazy" src="${esc(L[0])}" alt="" data-alt="${esc(JSON.stringify(L.slice(1).map(v=>[v,''])))}" onerror="__imf(this)">`}).join('')}</div>${tx}`}
  return tx}
+/* ---------- portadas de respaldo: si una colección no tiene logo, se usan sus propias cartas ---------- */
+const COVQ=[];let covRun=0;
+function covNext(){while(covRun<3&&COVQ.length){const job=COVQ.shift();covRun++;job().catch(()=>{}).finally(()=>{covRun--;covNext()})}}
+async function coverImgs(lang,id){const key='cov:'+lang+':'+id;const ch=await store.get(key);if(ch&&ch.v&&Date.now()-ch.t<30*DAY)return ch.v;
+ const v={imgs:[],intl:false};
+ try{const d=await api(`${lang}/sets/${enc(id)}`,7*DAY);const cards=(d&&d.cards||[]).slice().reverse();
+  if(lang!=='ja'){let im=cards.filter(c=>c.image).slice(0,3).map(c=>c.image+'/low.webp');
+   if(!im.length&&lang==='es'){const e=await api(`en/sets/${enc(id)}`,7*DAY);im=(e&&e.cards||[]).slice().reverse().filter(c=>c.image).slice(0,3).map(c=>c.image+'/low.webp');if(im.length)v.intl=true}
+   v.imgs=im}
+  else for(const b of cards.slice(0,14)){if(v.imgs.length>=3)break;const raw=await api(`ja/cards/${enc(b.id)}`,20*H);if(!raw)continue;const c=compact(raw,'ja');
+   if(c.img){v.imgs.push(c.img+'/low.webp');continue}const e=await findEq(c).catch(()=>null);if(e&&e.img){v.imgs.push(e.img+'/low.webp');v.intl=true}}
+ }catch(e){}
+ await store.set(key,v);return v}
+const imgOk=b=>[...b.querySelectorAll('img')].some(i=>i.complete&&i.naturalWidth>0);
+const imgWait=b=>[...b.querySelectorAll('img')].some(i=>!i.complete);
+function checkCover(box,tries=0){if(!box.isConnected||box.dataset.cov||imgOk(box))return;if(imgWait(box)&&tries<5){setTimeout(()=>checkCover(box,tries+1),1500);return}
+ box.dataset.cov=1;COVQ.push(async()=>{const v=await coverImgs(box.dataset.l,box.dataset.id);if(!box.isConnected||!v.imgs.length)return;const tx=box.querySelector('.tx');const name=tx?tx.textContent:'';
+  box.classList.remove('noimg');box.innerHTML=`<div class="fan">${v.imgs.map(u=>`<img src="${esc(u)}" alt="" onerror="this.remove()">`).join('')}</div><span class="tx">${esc(name)}</span>${v.intl?'<span class="eqb">Cartas en versión internacional</span>':''}`});covNext()}
+const covIO='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){covIO.unobserve(e.target);setTimeout(()=>checkCover(e.target),900)}}),{rootMargin:'300px'}):null;
+new MutationObserver(()=>{for(const b of document.querySelectorAll('.logo[data-id]:not([data-w])')){b.dataset.w=1;if(covIO)covIO.observe(b);else setTimeout(()=>checkCover(b),900)}}).observe(app,{childList:true,subtree:true});
 function tileHTML(c,i,pl){const img=imgTag(c,false);
  return `<button class="card" data-i="${i}" aria-label="${esc(c.name)} #${esc(c.lid)}"><div class="art">${img||`<div class="ph"><b>${esc(c.name)}</b>#${esc(c.lid)}<small>Sin imagen</small></div>`}</div>
  <div class="cm"><span>#${esc(c.lid)}</span><span class="rar"></span></div><div class="cn">${esc(c.name)}</div>
@@ -560,7 +580,7 @@ async function viewSet(lang,setId,stop){
  const other=lang==='ja'?[]:['es','en'].filter(l=>l!==lang&&SNAPIDX[l].has(setId));
  const nSeal=sealedOf(lang,setId).length;
  app.innerHTML=`<div class="band"><div class="crumbs"><a href="#/cards/${lang}">Colecciones en ${LANG[lang].name.toLowerCase()}</a><span>›</span><span>${esc(serie.name||'')}</span></div>
- <section class="sethead"><div class="logo">${setCover(lang,{...info,id:set.id,name:set.name,logo:set.logo||info.logo,total:(set.cardCount&&set.cardCount.total)||info.total})}</div>
+ <section class="sethead"><div class="logo" data-l="${lang}" data-id="${esc(set.id)}">${setCover(lang,{...info,id:set.id,name:set.name,logo:set.logo||info.logo,total:(set.cardCount&&set.cardCount.total)||info.total})}</div>
  <div><h1 style="font-size:clamp(28px,3.4vw,42px)">${esc(set.name)}</h1><p class="lede">${esc(serie.name||'')}${set.releaseDate?' · '+fdate(set.releaseDate):''}${set.abbreviation&&set.abbreviation.official?' · '+esc(set.abbreviation.official):''} · ${cards.length} cartas</p>
  <div class="stats"><div class="stat"><small>Valor de la colección (${LANG[S.pl].sh})</small><b id="sv">—</b></div><div class="stat"><small>Carta más cara</small><b id="top" style="font-size:16px;font-family:Nunito,system-ui,sans-serif;font-weight:800;white-space:normal;line-height:1.25;display:block">—</b></div><div class="stat"><small>Cartas con precio</small><b id="np">0</b></div></div>
  <div class="alt">${other.map(l=>`<a href="#/cards/${l}/${enc(setId)}"><i class="flag ${l}"></i>Ver en ${LANG[l].name.toLowerCase()}</a>`).join('')}${nSeal?`<a href="#/sealed/${lang}/${enc(setId)}">📦 ${nSeal} productos sellados</a>`:''}</div></div></section>
@@ -697,7 +717,7 @@ async function viewSealedSet(lang,setId,stop){
  await loadSets(lang).catch(()=>{});if(stop())return;
  const s=setInfo(lang,setId)||{id:setId,name:setId};const all=sealedOf(lang,setId);
  app.innerHTML=`<div class="band"><div class="crumbs"><a href="#/sealed/${lang}">Productos sellados en ${LANG[lang].name.toLowerCase()}</a><span>›</span><span>${esc(s.serieName||'')}</span></div>
- <section class="sethead"><div class="logo">${setCover(lang,s)}</div>
+ <section class="sethead"><div class="logo" data-l="${lang}" data-id="${esc(s.id)}">${setCover(lang,s)}</div>
  <div><h1 style="font-size:clamp(28px,3.4vw,42px)">${esc(s.name)} · sellados</h1><p class="lede">${esc(s.serieName||'')}${s.date?' · '+fdate(s.date):''} · ${all.length} productos en Cardmarket</p>
  <div class="alt"><a href="#/cards/${lang}/${enc(setId)}"><i class="flag ${lang}"></i>Ver las cartas de la colección</a>${lang!=='ja'?['es','en'].filter(l=>l!==lang).map(l=>`<a href="#/sealed/${l}/${enc(setId)}"><i class="flag ${l}"></i>Sellados en ${LANG[l].name.toLowerCase()}</a>`).join(''):''}</div></div></section>
  <div class="tools"><label class="search">${searchIcon}<span class="sr">Buscar producto</span><input id="q" type="search" placeholder="Buscar producto (sobre, caja, lata, blíster…)" autocomplete="off"></label>
