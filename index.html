@@ -575,7 +575,14 @@ const JA2EN={ADV1:'ex1','BW8a':'bw8',CP1:'dc1',CP2:'g1',SM1S:'sm1',SM1M:'sm1',SM
  SV1S:'sv01',SV1V:'sv01',SV1a:'sv02',SV2P:'sv02',SV2D:'sv02',SV2a:'sv03.5',SV3:'sv03',SV3a:'sv04',SV4K:'sv04',SV4M:'sv04',SV4a:'sv04.5',SV5K:'sv05',SV5M:'sv05',SV5a:'sv06',SV6:'sv06',SV6a:'sv06.5',SV7:'sv07',SV7a:'sv08',SV8:'sv08',SV8a:'sv08.5',SV9:'sv09',SV9a:'sv10',SV10:'sv10',SV11B:'sv10.5b',SV11W:'sv10.5w','SV-P':'svp',
  M1L:'me01',M1S:'me01',MBG:'me01',M2:'me02',M2a:'me02.5',MC:'me02.5',M3:'me03',M4:'me04',M5:'me05',M6:'me06',M6a:'30th',MF:'30th','M-P':'mep'};
 const JASER=[[/^M/,'me01'],[/^SV/,'sv01'],[/^SM/,'sm1'],[/^S/,'swsh1'],[/^XY|^CP/,'xy1'],[/^BW/,'bw1'],[/^ADV|^PCG/,'ex1']];
-function enLogos(en){const L=[];const e=SNAPIDX.en.get(en);if(e&&e.logo)L.push(e.logo+'.webp',e.logo+'.png');L.push(PTCG+ptcgSet(en)+'/logo.png');return L}
+/* logos que aún no están en la base de datos de cartas: inglés de PokemonWizard, español de WikiDex */
+const PWZ='https://images.pokemonwizard.com/uploads/images/sets/',WDXL='https://images.wikidexcdn.net/mwuploads/wikidex/thumb/';
+const LOGOX={me06:{en:PWZ+'24831/delta-reign-logo.png',es:WDXL+'d/d7/latest/20260926214125/Logo_Dominio_Delta_%28TCG%29.png/600px-Logo_Dominio_Delta_%28TCG%29.png'},
+ '30th':{en:PWZ+'24722/30th-celebration-logo.png',es:WDXL+'2/28/latest/20260603172412/Logo_Celebraci%C3%B3n_30.%C2%BA_Aniversario_%28TCG%29.png/600px-Logo_Celebraci%C3%B3n_30.%C2%BA_Aniversario_%28TCG%29.png'},
+ '30th-c':{en:PWZ+'24837/30th-celebration-classic-collection-logo.png'},mep:{en:PWZ+'24451/mega-evolution-promo-logo.png'}};
+LOGOX['30th-c'].es=LOGOX['30th'].es;
+function logoX(id,lang){const x=LOGOX[id];if(!x)return[];return [...new Set([lang==='es'&&x.es,x.en,x.es].filter(Boolean))]}
+function enLogos(en){const L=[];const e=SNAPIDX.en.get(en);if(e&&e.logo)L.push(e.logo+'.webp',e.logo+'.png');L.push(...logoX(en,'en'));L.push(PTCG+ptcgSet(en)+'/logo.png');return L}
 function jaEnLogos(s){const id=s.id;let en=JA2EN[id];const L=[];if(en)L.push(...enLogos(en));
  const ser=(JASER.find(([re])=>re.test(id))||[])[1];if(ser&&ser!==en)L.push(...enLogos(ser));
  if(/^M/.test(id)&&en!=='me01')L.push(...enLogos('me01'));return[...new Set(L)]}
@@ -583,6 +590,7 @@ function setCover(lang,s,sealed){const tx=`<span class="tx">${esc(s.name)}</span
  if(sealed&&lang==='ja'&&!s.logo){const J=jaEnLogos(s);if(J.length)return `<img loading="lazy" src="${esc(J[0])}" alt="" data-alt="${esc(JSON.stringify(J.slice(1).map(u=>[u,''])))}" onerror="__imf(this)">${tx}`}
  if(s.logo)L.push(s.logo+'.webp',s.logo+'.png');
  if(lang==='es'){const e=SNAPIDX.en.get(s.id);if(e&&e.logo&&e.logo!==s.logo)L.push(e.logo+'.webp')}
+ if(lang!=='ja')L.push(...logoX(s.id,lang));
  if(lang!=='ja')L.push(PTCG+ptcgSet(s.id)+'/logo.png');
  if(L.length)return `<img loading="lazy" src="${esc(L[0])}" alt="" data-alt="${esc(JSON.stringify(L.slice(1).map(u=>[u,''])))}" onerror="__imf(this)">${tx}`;
  if(lang==='ja'&&LIMOK.test(s.id)&&s.total>2&&limImg(s.id,1,'SM')){const n=s.total,o=s.official||n;return `<div class="fan">${[0,1,2].map(k=>{const L=[...new Set([n-2+k,o-2+k,3-k,1])].filter(x=>x>0).map(x=>limImg(s.id,x,'SM'));return `<img loading="lazy" src="${esc(L[0])}" alt="" data-alt="${esc(JSON.stringify(L.slice(1).map(u=>[u,''])))}" onerror="__imf(this)">`}).join('')}</div>${tx}`}
