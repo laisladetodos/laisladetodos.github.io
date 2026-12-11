@@ -527,20 +527,30 @@ const psa10=v=>{if(!v||!v.g)return null;const x=v.g['10'];return x?x.usd*USD_EUR
 const LIM='https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpc/';
 const LIMOK=/^(SM|SV|S\d|S-P|M\d|M-P|MBG|MC|MF|WCS)/;const LIMALIAS={'SV-P':'SVP','M-P':'MP','SM-P':'SMP','S-P':'SP'};
 const limImg=(sid,lid,sz)=>{const n=parseInt(lid,10);const k=LIMALIAS[sid]||sid;return isNaN(n)||/[+]/.test(k)?null:`${LIM}${k}/${k}_${n}_R_JP_${sz}.png`};
+const PTCG='https://images.pokemontcg.io/';
+const PTM={'2011bw':'mcd11','2012bw':'mcd12','2014xy':'mcd14','2015xy':'mcd15','2016xy':'mcd16','2017sm':'mcd17','2018sm':'mcd18','2019sm':'mcd19','2021swsh':'mcd21','2022swsh':'mcd22','2023sv':'mcd23','2024sv':'mcd24','cel25cc':'cel25c','swsh10.5':'pgo','sv10.5b':'zsv10pt5','sv10.5w':'rsv10pt5','tk-ex-latia':'tk1a','tk-ex-latio':'tk1b','tk-ex-p':'tk2a','tk-ex-m':'tk2b'};
+function ptcgSet(id){if(PTM[id])return PTM[id];let m;
+ if((m=/^(sv|me)0?(\d+)(\.5)?([a-z]*)$/.exec(id)))return m[1]+m[2]+(m[3]?'pt5':'')+m[4];
+ if((m=/^sm(\d+)\.5$/.exec(id)))return 'sm'+m[1]+'5';
+ if((m=/^swsh(\d+)\.5([a-z]*)$/.exec(id)))return 'swsh'+m[1]+(+m[1]>=12?'pt5':'5')+m[2];
+ return id}
+const ptcgImg=(sid,lid,big)=>`${PTCG}${ptcgSet(sid)}/${numOf(lid)}${big?'_hires':''}.png`;
 window.__imf=function(el){let a=[];try{a=JSON.parse(el.dataset.alt||'[]')}catch(e){}const n=a.shift();el.dataset.alt=JSON.stringify(a);const box=el.parentNode;if(!box)return;
  if(n){el.src=n[0];const b=box.querySelector('.eqb');if(n[1]){if(b)b.textContent=n[1];else{const sp=document.createElement('span');sp.className='eqb';sp.textContent=n[1];box.appendChild(sp)}}else if(b)b.remove()}
  else{box.classList.add('noimg');if(box.classList.contains('art')){const ph=document.createElement('div');ph.className='ph';ph.innerHTML='<b></b><small>Sin imagen</small>';ph.firstChild.textContent=el.alt;box.appendChild(ph)}el.remove()}};
 function cardImgs(c,big){const L=[],w=big?'/high.webp':'/low.webp',p=big?'/high.png':'/low.png';
  if(c.img)L.push([c.img+w,''],[c.img+p,'']);
  if(c.lang==='es'&&c.enImg)L.push([c.enImg+w,'Imagen en inglés'],[c.enImg+p,'Imagen en inglés']);
+ if(c.lang!=='ja'&&c.setId&&c.lid)L.push([ptcgImg(c.setId,c.lid,big),c.lang==='es'?'Imagen en inglés':'']);
  if(c.lang==='ja'&&LIMOK.test(c.setId||'')){const u=limImg(c.setId,c.lid,big?'LG':'SM');if(u)L.push([u,''])}
- if(c.eq&&c.eq.img&&c.lang==='ja')L.push([c.eq.img+w,'Imagen versión internacional']);
+ if(c.lang==='ja'&&c.eq)for(const x of cardImgs(c.eq,big))L.push([x[0],'Imagen versión internacional']);
  const seen=new Set();return L.filter(x=>!seen.has(x[0])&&seen.add(x[0]))}
 function imgTag(c,big){const L=cardImgs(c,big);if(!L.length)return'';const[f,...rest]=L;
  return `<img ${big?'':'loading="lazy" '}src="${esc(f[0])}" alt="${esc(c.name)}" data-alt="${esc(JSON.stringify(rest))}" onerror="__imf(this)">${f[1]?`<span class="eqb">${esc(f[1])}</span>`:''}`}
 function setCover(lang,s){const tx=`<span class="tx">${esc(s.name)}</span>`;const L=[];
  if(s.logo)L.push(s.logo+'.webp',s.logo+'.png');
  if(lang==='es'){const e=SNAPIDX.en.get(s.id);if(e&&e.logo&&e.logo!==s.logo)L.push(e.logo+'.webp')}
+ if(lang!=='ja')L.push(PTCG+ptcgSet(s.id)+'/logo.png');
  if(L.length)return `<img loading="lazy" src="${esc(L[0])}" alt="" data-alt="${esc(JSON.stringify(L.slice(1).map(u=>[u,''])))}" onerror="__imf(this)">${tx}`;
  if(lang==='ja'&&LIMOK.test(s.id)&&s.total>2&&limImg(s.id,1,'SM')){const n=s.total,o=s.official||n;return `<div class="fan">${[0,1,2].map(k=>{const L=[...new Set([n-2+k,o-2+k,3-k,1])].filter(x=>x>0).map(x=>limImg(s.id,x,'SM'));return `<img loading="lazy" src="${esc(L[0])}" alt="" data-alt="${esc(JSON.stringify(L.slice(1).map(u=>[u,''])))}" onerror="__imf(this)">`}).join('')}</div>${tx}`}
  if(lang!=='ja'&&s.serieId&&s.total>2){const n=s.total,u=(l,x)=>`${ASSET}${l}/${s.serieId}/${s.id}/${x}/low.webp`;
@@ -549,12 +559,11 @@ function setCover(lang,s){const tx=`<span class="tx">${esc(s.name)}</span>`;cons
 /* ---------- portadas de respaldo: si una colección no tiene logo, se usan sus propias cartas ---------- */
 const COVQ=[];let covRun=0;
 function covNext(){while(covRun<3&&COVQ.length){const job=COVQ.shift();covRun++;job().catch(()=>{}).finally(()=>{covRun--;covNext()})}}
-async function coverImgs(lang,id){const key='cov2:'+lang+':'+id;const ch=await store.get(key);if(ch&&ch.v&&Date.now()-ch.t<30*DAY)return ch.v;
+async function coverImgs(lang,id){const key='cov3:'+lang+':'+id;const ch=await store.get(key);if(ch&&ch.v&&Date.now()-ch.t<30*DAY)return ch.v;
  const v={imgs:[],intl:false};
  try{const d=await api(`${lang}/sets/${enc(id)}`,7*DAY);const all=(d&&d.cards)||[];
-  if(lang!=='ja'){const cards=all.slice().reverse();let im=cards.filter(c=>c.image).slice(0,3).map(c=>c.image+'/low.webp');
-   if(!im.length&&lang==='es'){const e=await api(`en/sets/${enc(id)}`,7*DAY);im=(e&&e.cards||[]).slice().reverse().filter(c=>c.image).slice(0,3).map(c=>c.image+'/low.webp');if(im.length)v.intl=true}
-   v.imgs=im}
+  if(lang!=='ja'){const sid=d&&d.serie&&d.serie.id;const cards=all.slice().reverse().slice(0,3);
+   v.imgs=cards.map(b=>[...new Set([b.image&&b.image+'/low.webp',sid&&`${ASSET}${lang}/${sid}/${id}/${b.localId}/low.webp`,sid&&`${ASSET}en/${sid}/${id}/${b.localId}/low.webp`,ptcgImg(id,b.localId,false)].filter(Boolean))])}
   else{const step=Math.max(1,Math.floor(all.length/14));const pick=[];for(let k=0;k<all.length&&pick.length<16;k+=step)pick.push(all[k]);
    for(const b of pick){if(v.imgs.length>=3)break;const raw=await api(`ja/cards/${enc(b.id)}`,20*H);if(!raw)continue;const c=compact(raw,'ja');
     if(c.img){v.imgs.push(c.img+'/low.webp');continue}if(c.cat!=='pokemon'||!c.dex.length)continue;
@@ -567,7 +576,7 @@ const imgOk=b=>[...b.querySelectorAll('img')].some(i=>i.complete&&i.naturalWidth
 const imgWait=b=>[...b.querySelectorAll('img')].some(i=>!i.complete);
 function checkCover(box,tries=0){if(!box.isConnected||box.dataset.cov||imgOk(box))return;if(imgWait(box)&&tries<5){setTimeout(()=>checkCover(box,tries+1),1500);return}
  box.dataset.cov=1;COVQ.push(async()=>{const v=await coverImgs(box.dataset.l,box.dataset.id);if(!box.isConnected||!v.imgs.length)return;const tx=box.querySelector('.tx');const name=tx?tx.textContent:'';
-  box.classList.remove('noimg');box.innerHTML=`<div class="fan">${v.imgs.map(u=>`<img src="${esc(u)}" alt="" onerror="this.remove()">`).join('')}</div><span class="tx">${esc(name)}</span>${v.intl?'<span class="eqb">Cartas en versión internacional</span>':''}`});covNext()}
+  box.classList.remove('noimg');box.innerHTML=`<div class="fan">${v.imgs.map(u=>{const L=Array.isArray(u)?u:[u];return `<img src="${esc(L[0])}" alt="" data-alt="${esc(JSON.stringify(L.slice(1).map(x=>[x,''])))}" onerror="__imf(this)">`}).join('')}</div><span class="tx">${esc(name)}</span>${v.intl?'<span class="eqb">Cartas en versión internacional</span>':''}`});covNext()}
 const covIO='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){covIO.unobserve(e.target);setTimeout(()=>checkCover(e.target),900)}}),{rootMargin:'300px'}):null;
 new MutationObserver(()=>{for(const b of document.querySelectorAll('.logo[data-id]:not([data-w])')){b.dataset.w=1;if(covIO)covIO.observe(b);else setTimeout(()=>checkCover(b),900)}}).observe(app,{childList:true,subtree:true});
 const LANGW={es:'española',en:'inglesa',ja:'japonesa'};
