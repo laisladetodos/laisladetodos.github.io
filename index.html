@@ -102,7 +102,8 @@ linear-gradient(-33deg,transparent 45%,#fff 45% 55%,transparent 55%),#012169}
 .search:focus-within{border-color:var(--red)}
 .search svg{flex:none;width:22px;height:22px}
 .search input{border:0;background:transparent;outline:0;width:100%;font-size:16px;min-height:44px}
-.sel{min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--panel);padding:0 12px;font-weight:700;font-size:15px;cursor:pointer}
+.sel{-webkit-appearance:none;-moz-appearance:none;appearance:none;min-height:48px;border-radius:14px;border:2px solid var(--line);background-color:var(--panel);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5' fill='none' stroke='%23e3350d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 15px center;background-size:14px 9px;padding:0 44px 0 14px;font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:border-color .15s}
+.sel::-ms-expand{display:none}.sel:hover{border-color:var(--yel)}.sel option{background:var(--panel);color:var(--ink)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{border:2px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;font-weight:800;font-size:14px;cursor:pointer;min-height:40px;display:inline-flex;align-items:center;gap:6px}
 .chip[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
