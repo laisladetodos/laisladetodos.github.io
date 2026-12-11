@@ -284,7 +284,7 @@ footer p{max-width:90ch}
       <p><b>Versión española:</b> tendencia de Cardmarket en euros. Cardmarket agrupa la misma carta en todos los idiomas europeos, así que es el precio de referencia al que se compra la copia en español desde España.</p>
       <p><b>Versión inglesa:</b> precio de mercado de TCGplayer, donde solo se venden copias en inglés, pasado a euros con el cambio del día. Si TCGplayer no tiene dato, se usa Cardmarket y se indica.</p>
       <p><b>Versión japonesa:</b> tendencia de Cardmarket de la carta japonesa. En colecciones en inglés o español se busca automáticamente la carta japonesa con el mismo Pokémon, la misma ilustración y los mismos PS; por eso aparece con «≈». Entrenadores y Energías no tienen equivalencia automática.</p>
-      <p><b>Fotos de productos:</b> catálogo de TCGplayer para el embalaje inglés y japonés, y <a href="https://www.wikidex.net" style="color:var(--yel)">WikiDex</a> para el embalaje en español. Si un producto no tiene foto en español, se muestra la inglesa y se indica.</p>
+      <p><b>Fotos de productos:</b> catálogo de TCGplayer para el embalaje inglés y japonés, y <a href="https://www.wikidex.net" style="color:var(--yel)">WikiDex</a> para el embalaje en español (WikiDex también aporta las imágenes de cartas en español que faltan en la base de datos). Si un producto no tiene foto en español, se muestra la inglesa y se indica.</p>
       <p><b>Sellados:</b> tendencia, media de 30 días y precio más bajo publicado en Cardmarket. Los productos exclusivos de EE. UU. (Pokémon Center, checklane, cadenas americanas) se ocultan por defecto en español.</p>
       <p><b>PSA:</b> cada carta enlaza a su ficha de <a href="https://www.pricecharting.com" style="color:var(--yel)">PriceCharting</a>, que tiene el precio de todas las notas (PSA 10, 9.5, 9, 8, 7…) de las versiones inglesa y japonesa. PriceCharting no permite copiar sus precios a otras webs, así que no se muestran aquí dentro. Las cartas en español graduadas no tienen registro en ninguna fuente, así que se enlazan sus ventas cerradas de eBay. Si quieres ver cifras dentro de la web, puedes añadir una clave gratuita de PokeInvest (opcional). <a href="#" id="kfoot" style="color:var(--yel)">Gestionar clave</a></p>
     </details>
@@ -544,6 +544,7 @@ window.__imf=function(el){let a=[];try{a=JSON.parse(el.dataset.alt||'[]')}catch(
  else{box.classList.add('noimg');if(box.classList.contains('art')){const ph=document.createElement('div');ph.className='ph';ph.innerHTML='<b></b><small>Sin imagen</small>';ph.firstChild.textContent=el.alt;box.appendChild(ph)}el.remove()}};
 function cardImgs(c,big){const L=[],w=big?'/high.webp':'/low.webp',p=big?'/high.png':'/low.png';
  if(c.img)L.push([c.img+w,''],[c.img+p,'']);
+ if(c.lang==='es'&&c.wdx)L.push([c.wdx,'']);
  if(c.lang==='es'&&c.enImg)L.push([c.enImg+w,'Imagen en inglés'],[c.enImg+p,'Imagen en inglés']);
  if(c.lang!=='ja'&&c.setId&&c.lid)L.push([ptcgImg(c.setId,c.lid,big),c.lang==='es'?'Imagen en inglés':'']);
  if(c.lang==='ja'&&LIMOK.test(c.setId||'')){const u=limImg(c.setId,c.lid,big?'LG':'SM');if(u)L.push([u,''])}
@@ -609,6 +610,15 @@ function paintTile(el,c,m){
  if(p!=null)b.textContent=eur(p);else if((own&&c.loaded)||(!own&&c.eqDone))b.innerHTML='<span class="na">Sin precio</span>';else b.innerHTML='<span class="shim"></span>';
  const ps=el.querySelector('.psa');const sl=m==='es'?null:m;const d=sl&&c.psa&&c.psa[sl];const q=psa10(d);ps.hidden=q==null;ps.querySelector('b').textContent=q!=null?eur(q):'';
  const pc=el.querySelector('.pcbtn');if(pc){const ok=m!=='es'&&!!v&&(own?c.loaded:c.eqDone);pc.hidden=!ok;if(ok&&pc.dataset.m!==m+(v&&v.id)){pc.dataset.m=m+(v&&v.id);pcQuery(c,m).then(q=>{if(q)pc.href=pcLink(q)})}}}
+/* ---------- imágenes en español de WikiDex para cartas sin imagen española ---------- */
+async function wikidexFill(cards,setEs,setEn,onCard,stop){if(!cards.length)return;const key='wdx2:'+cards[0].setId;const ch=await store.get(key);const known=(ch&&Date.now()-ch.t<30*DAY&&ch.v)||{};
+ const todo=[];for(const c of cards){if(c.id in known){if(known[c.id]){c.wdx=known[c.id];onCard(c)}}else todo.push(c)}
+ for(let i=0;i<todo.length;i+=6){if(stop())return;const chunk=todo.slice(i,i+6);const want=new Map();
+  for(const c of chunk){const n=numOf(c.lid),nm=c.name;const v=[`${nm} (${setEs} ${n} ES TCG)`,`${nm} (${setEs} ES TCG)`,`${nm} (${setEs} ${n} TCG)`,`${nm} (${setEs} TCG)`];if(setEn&&setEn!==setEs)v.push(`${nm} (${setEn} ${n} TCG)`,`${nm} (${setEn} TCG)`);want.set(c,v.map(x=>'Archivo:'+x+'.png'))}
+  let j=null;try{const r=await fetch('https://www.wikidex.net/api.php?action=query&prop=imageinfo&iiprop=url&iiurlwidth=400&format=json&origin=*&titles='+enc([...want.values()].flat().join('|')));const t=await r.text();if(!t.trim().startsWith('{'))return;j=JSON.parse(t)}catch(e){return}
+  const back={};(j.query&&j.query.normalized||[]).forEach(x=>back[x.to]=x.from);const ok={};for(const pg of Object.values(j.query&&j.query.pages||{})){const ii=pg.imageinfo&&pg.imageinfo[0];if(ii)ok[back[pg.title]||pg.title]=ii.thumburl||ii.url}
+  for(const [c,v] of want){const hit=v.find(t=>ok[t]);known[c.id]=hit?ok[hit]:null;if(hit){c.wdx=ok[hit];onCard(c)}}
+  await store.set(key,known);await sleep(700)}}
 const S={q:'',sort:'num',mode:'es',rar:'',ty:''};
 async function viewSet(lang,setId,stop){
  app.innerHTML=`<div class="band"><div class="crumbs"><a href="#/cards/${lang}">Colecciones en ${LANG[lang].name.toLowerCase()}</a></div></div>`+loading('Barajando las cartas de la colección…');
@@ -656,7 +666,8 @@ async function viewSet(lang,setId,stop){
   c.loaded=true;if(c.cat&&c.cat!=='pokemon'){c.eq=null;c.eqDone=true}done++;if(stop())return;if(S.mode===lang)paintTile(els[c.i],c,S.mode);fill.style.width=(done/cards.length*100)+'%';txt.textContent=`Cargando cartas y precios… ${done}/${cards.length}`;
   if(S.sort!=='num'&&Date.now()-lastSort>1500){lastSort=Date.now();apply()}},stop).then(async()=>{if(stop())return;
   for(const c of cards)for(const l of['en','ja']){const src=psaSrc(c,l);if(!src)continue;const v=await psaCached(src);if(v){c.psa=c.psa||{};c.psa[l]=v}}
-  rarities();repaint();apply();if(S.mode===lang)txt.textContent=`Listo: ${cards.filter(c=>priceIn(c,lang)!=null).length} de ${cards.length} cartas con precio en ${LANG[lang].name.toLowerCase()}.`});
+  rarities();repaint();apply();if(S.mode===lang)txt.textContent=`Listo: ${cards.filter(c=>priceIn(c,lang)!=null).length} de ${cards.length} cartas con precio en ${LANG[lang].name.toLowerCase()}.`;
+  if(lang==='es'){const miss=cards.filter(c=>!c.img&&!c.limOnly);const en=SNAPIDX.en.get(setId);wikidexFill(miss,set.name,en&&en.name,c=>{if(S.mode==='es')paintTile(els[c.i],c,'es')},stop)}});
  // equivalencias en otro idioma (solo cuando se piden)
  let eqJob=null;
  const ensureEq=m=>{if(m===lang)return;if(!eqJob)eqJob=details.then(async()=>{if(stop())return;const pk=cards.filter(c=>!c.eqDone);let d2=0;lbl.textContent='EXP';hp.classList.add('eq');
