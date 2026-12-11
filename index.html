@@ -549,14 +549,18 @@ function setCover(lang,s){const tx=`<span class="tx">${esc(s.name)}</span>`;cons
 /* ---------- portadas de respaldo: si una colección no tiene logo, se usan sus propias cartas ---------- */
 const COVQ=[];let covRun=0;
 function covNext(){while(covRun<3&&COVQ.length){const job=COVQ.shift();covRun++;job().catch(()=>{}).finally(()=>{covRun--;covNext()})}}
-async function coverImgs(lang,id){const key='cov:'+lang+':'+id;const ch=await store.get(key);if(ch&&ch.v&&Date.now()-ch.t<30*DAY)return ch.v;
+async function coverImgs(lang,id){const key='cov2:'+lang+':'+id;const ch=await store.get(key);if(ch&&ch.v&&Date.now()-ch.t<30*DAY)return ch.v;
  const v={imgs:[],intl:false};
- try{const d=await api(`${lang}/sets/${enc(id)}`,7*DAY);const cards=(d&&d.cards||[]).slice().reverse();
-  if(lang!=='ja'){let im=cards.filter(c=>c.image).slice(0,3).map(c=>c.image+'/low.webp');
+ try{const d=await api(`${lang}/sets/${enc(id)}`,7*DAY);const all=(d&&d.cards)||[];
+  if(lang!=='ja'){const cards=all.slice().reverse();let im=cards.filter(c=>c.image).slice(0,3).map(c=>c.image+'/low.webp');
    if(!im.length&&lang==='es'){const e=await api(`en/sets/${enc(id)}`,7*DAY);im=(e&&e.cards||[]).slice().reverse().filter(c=>c.image).slice(0,3).map(c=>c.image+'/low.webp');if(im.length)v.intl=true}
    v.imgs=im}
-  else for(const b of cards.slice(0,14)){if(v.imgs.length>=3)break;const raw=await api(`ja/cards/${enc(b.id)}`,20*H);if(!raw)continue;const c=compact(raw,'ja');
-   if(c.img){v.imgs.push(c.img+'/low.webp');continue}const e=await findEq(c).catch(()=>null);if(e&&e.img){v.imgs.push(e.img+'/low.webp');v.intl=true}}
+  else{const step=Math.max(1,Math.floor(all.length/14));const pick=[];for(let k=0;k<all.length&&pick.length<16;k+=step)pick.push(all[k]);
+   for(const b of pick){if(v.imgs.length>=3)break;const raw=await api(`ja/cards/${enc(b.id)}`,20*H);if(!raw)continue;const c=compact(raw,'ja');
+    if(c.img){v.imgs.push(c.img+'/low.webp');continue}if(c.cat!=='pokemon'||!c.dex.length)continue;
+    let e=c.ill?await findEq(c).catch(()=>null):null;
+    if(!e||!e.img){const cands=await api(`en/cards?dexId=eq:${c.dex[0]}${c.hp?`&hp=eq:${c.hp}`:''}`,30*DAY).catch(()=>null)||[];const tid=cands.length?await pickCand(cands,c,'en'):null;if(tid){const r2=await api(`en/cards/${enc(tid)}`,20*H).catch(()=>null);if(r2&&r2.image)e={img:r2.image}}}
+    if(e&&e.img&&!v.imgs.includes(e.img+'/low.webp')){v.imgs.push(e.img+'/low.webp');v.intl=true}}}
  }catch(e){}
  await store.set(key,v);return v}
 const imgOk=b=>[...b.querySelectorAll('img')].some(i=>i.complete&&i.naturalWidth>0);
