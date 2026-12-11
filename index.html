@@ -376,13 +376,13 @@ function compact(raw,lang){const p=(raw.pricing&&(raw.pricing.cardmarket||raw.pr
 
 /* ---------- índice de colecciones ---------- */
 const SETS={};
-function snapSets(lang){const m=new Map();for(const s of(SNAP.sets&&SNAP.sets[lang])||[])m.set(s[0],{id:s[0],name:s[1],serieId:s[2],serieName:s[3],date:s[4],logo:s[5]?ASSET+s[5]:null,symbol:s[6]?ASSET+s[6]:null,official:s[7],total:s[8],abbr:s[9],idExp:s[12]||0});return m}
+function snapSets(lang){const m=new Map();for(const s of(SNAP.sets&&SNAP.sets[lang])||[])m.set(s[0],{id:s[0],name:s[1],serieId:s[2],serieName:s[3],date:s[4],logo:s[5]?ASSET+s[5]:null,symbol:s[6]?ASSET+s[6]:null,official:s[7],total:s[8],abbr:s[9],n:s[10],idExp:s[12]||0});return m}
 const SNAPIDX={es:snapSets('es'),en:snapSets('en'),ja:snapSets('ja')};
 async function loadSets(lang){
  if(SETS[lang])return SETS[lang];
  const m=new Map([...SNAPIDX[lang]].map(([k,v])=>[k,{...v}]));
  let live=null;try{live=await api(lang+'/sets',12*H)}catch(e){}
- if(live)for(const s of live){if(POCKET.test(s.id))continue;const o=m.get(s.id)||{id:s.id,idExp:0,fresh:!!SNAP.sets};o.name=s.name||o.name;if(s.logo)o.logo=s.logo;if(s.symbol)o.symbol=s.symbol;if(s.cardCount){o.official=s.cardCount.official;o.total=s.cardCount.total}if((lang==='ja'&&/^CS/.test(s.id))||o.total===0)o.hidden=true;m.set(s.id,o)}
+ if(live)for(const s of live){if(POCKET.test(s.id))continue;const o=m.get(s.id)||{id:s.id,idExp:0,fresh:!!SNAP.sets};o.name=s.name||o.name;if(s.logo)o.logo=s.logo;if(s.symbol)o.symbol=s.symbol;if(s.cardCount){o.official=s.cardCount.official;o.total=s.cardCount.total}if((lang==='ja'&&/^CS/.test(s.id))||o.total===0||(o.n===0&&!(lang==='ja'&&LIMOK.test(s.id)&&!/[+]/.test(s.id))))o.hidden=true;m.set(s.id,o)}
  if(!m.size)throw new Error('sin colecciones');
  const arr=[...m.values()];SETS[lang]=arr;
  const miss=arr.filter(s=>!s.date);
@@ -449,7 +449,7 @@ async function viewSets(lang,_s,stop){
   else if(ui.sort==='new'||ui.sort==='old'){let cur=null,grp=[];const flush=()=>{if(grp.length)html+=`<div class="serie"><h2>${esc(cur||'Otras')}</h2><small>${grp.length}</small></div><div class="sets">${grp.join('')}</div>`;grp=[]};
    for(const s of list){if(s.serieName!==cur){flush();cur=s.serieName}grp.push(setTile(lang,s))}flush()}
   else html=`<div class="sets" style="margin-top:18px">${list.map(s=>setTile(lang,s)).join('')}</div>`;
-  $('#list').innerHTML=html;hits(lang,q,stop)};
+  const nh=sets.filter(s=>s.hidden&&!(lang==='ja'&&/^CS/.test(s.id))).length;$('#list').innerHTML=html+(nh&&!q?`<p class="lede" style="margin-top:22px">No se muestran ${nh} colecciones antiguas porque la base de datos de cartas todavía no tiene sus cartas.</p>`:'');hits(lang,q,stop)};
  let t;$('#q').oninput=()=>{clearTimeout(t);t=setTimeout(draw,160)};$('#sort').onchange=draw;$('#serie').onchange=draw;draw();redraw=()=>{const y=scrollY;const f=document.activeElement===$('#q');$('#list').innerHTML&&draw();scrollTo(0,y);if(f)$('#q').focus()}}
 function setTile(lang,s,sealed){const n=sealedOf(lang,s.id).length;const logo=setCover(lang,s);
  return `<a class="set" href="#/${sealed?'sealed':'cards'}/${lang}/${enc(s.id)}"><div class="logo" data-l="${lang}" data-id="${esc(s.id)}">${logo}</div><h3>${s.symbol?`<img loading="lazy" src="${esc(s.symbol)}.webp" alt="" onerror="this.remove()">`:''}${esc(s.name)}</h3>
@@ -542,7 +542,7 @@ function setCover(lang,s){const tx=`<span class="tx">${esc(s.name)}</span>`;cons
  if(s.logo)L.push(s.logo+'.webp',s.logo+'.png');
  if(lang==='es'){const e=SNAPIDX.en.get(s.id);if(e&&e.logo&&e.logo!==s.logo)L.push(e.logo+'.webp')}
  if(L.length)return `<img loading="lazy" src="${esc(L[0])}" alt="" data-alt="${esc(JSON.stringify(L.slice(1).map(u=>[u,''])))}" onerror="__imf(this)">${tx}`;
- if(lang==='ja'&&LIMOK.test(s.id)&&s.total>2){const n=s.total;return `<div class="fan">${[n-2,n-1,n].map(x=>`<img loading="lazy" src="${esc(limImg(s.id,x,'SM'))}" alt="" onerror="this.remove()">`).join('')}</div>${tx}`}
+ if(lang==='ja'&&LIMOK.test(s.id)&&s.total>2&&limImg(s.id,1,'SM')){const n=s.total,o=s.official||n;return `<div class="fan">${[0,1,2].map(k=>{const L=[...new Set([n-2+k,o-2+k,3-k,1])].filter(x=>x>0).map(x=>limImg(s.id,x,'SM'));return `<img loading="lazy" src="${esc(L[0])}" alt="" data-alt="${esc(JSON.stringify(L.slice(1).map(u=>[u,''])))}" onerror="__imf(this)">`}).join('')}</div>${tx}`}
  if(lang!=='ja'&&s.serieId&&s.total>2){const n=s.total,u=(l,x)=>`${ASSET}${l}/${s.serieId}/${s.id}/${x}/low.webp`;
   return `<div class="fan">${[n-2,n-1,n].map(x=>{const L=[...new Set([u(lang,String(x).padStart(3,'0')),u(lang,x),u('en',String(x).padStart(3,'0')),u('en',x)])];return `<img loading="lazy" src="${esc(L[0])}" alt="" data-alt="${esc(JSON.stringify(L.slice(1).map(v=>[v,''])))}" onerror="__imf(this)">`}).join('')}</div>${tx}`}
  return tx}
@@ -599,7 +599,9 @@ async function viewSet(lang,setId,stop){
  const set=await api(`${lang}/sets/${enc(setId)}`,7*DAY);if(stop())return;
  if(!set){app.innerHTML=`<div class="empty"><b>Esta colección no existe en ${LANG[lang].name.toLowerCase()}</b><a href="#/cards/${lang}">Volver a las colecciones</a></div>`;return}
  const info=setInfo(lang,setId)||{};const serie=set.serie||{};
- const cards=(set.cards||[]).map((b,i)=>({i,id:b.id,lid:b.localId,name:b.name,img:b.image||null,enImg:lang==='es'&&serie.id?`${ASSET}en/${serie.id}/${set.id}/${b.localId}`:null,lang,setId:set.id,setName:set.name,rk:-1,rar:'',cat:'',types:[],dex:[],hp:0,ill:'',loaded:false,eqDone:false}));
+ let limOnly=false;if(!(set.cards||[]).length&&lang==='ja'&&LIMOK.test(setId)&&limImg(setId,1,'SM')){const n=(set.cardCount&&(set.cardCount.total||set.cardCount.official))||info.total||0;set.cards=Array.from({length:n},(_,k)=>({id:`${setId}-${String(k+1).padStart(3,'0')}`,localId:String(k+1).padStart(3,'0'),name:`Carta ${k+1}`}));limOnly=n>0}
+ if(!(set.cards||[]).length){app.innerHTML=`<div class="band"><div class="crumbs"><a href="#/cards/${lang}">Colecciones en ${LANG[lang].name.toLowerCase()}</a></div><h1>${esc(set.name)}</h1></div><div class="empty"><b>Todavía no hay cartas de esta colección</b>La base de datos de cartas aún no tiene esta colección.</div>`;return}
+ const cards=(set.cards||[]).map((b,i)=>({i,limOnly,id:b.id,lid:b.localId,name:b.name,img:b.image||null,enImg:lang==='es'&&serie.id?`${ASSET}en/${serie.id}/${set.id}/${b.localId}`:null,lang,setId:set.id,setName:set.name,rk:-1,rar:'',cat:'',types:[],dex:[],hp:0,ill:'',loaded:false,eqDone:false}));
  S.mode=lang;S.q='';S.rar='';S.ty='';
  const exists=l=>SNAPIDX[l].has(setId)||(SETS[l]&&SETS[l].some(s=>s.id===setId));
  const chip=l=>{const lbl=`<i class="flag ${l}"></i>${LANG[l].name}`;if(lang!=='ja'&&l!=='ja'){if(l===lang)return `<button class="chip" data-m="${l}" aria-pressed="true">${lbl}</button>`;return exists(l)?`<a class="chip" href="#/cards/${l}/${enc(setId)}">${lbl}</a>`:`<span class="chip off" title="Esta colección no existe en ${LANG[l].name.toLowerCase()}">${lbl}</span>`}return `<button class="chip" data-m="${l}" aria-pressed="${l===lang}">${lbl}</button>`};
@@ -608,7 +610,7 @@ async function viewSet(lang,setId,stop){
  <section class="sethead"><div class="logo" data-l="${lang}" data-id="${esc(set.id)}">${setCover(lang,{...info,id:set.id,name:set.name,logo:set.logo||info.logo,total:(set.cardCount&&set.cardCount.total)||info.total})}</div>
  <div><h1 style="font-size:clamp(28px,3.4vw,42px)">${esc(set.name)}</h1><p class="lede">${esc(serie.name||'')}${set.releaseDate?' · '+fdate(set.releaseDate):''}${set.abbreviation&&set.abbreviation.official?' · '+esc(set.abbreviation.official):''} · ${cards.length} cartas</p>
  <div class="stats"><div class="stat"><small id="svl">Valor de la colección</small><b id="sv">—</b></div><div class="stat"><small>Carta más cara</small><b id="top" style="font-size:16px;font-family:Nunito,system-ui,sans-serif;font-weight:800;white-space:normal;line-height:1.25;display:block">—</b></div><div class="stat"><small>Cartas con precio</small><b id="np">0</b></div></div>
- ${nSeal?`<div class="alt"><a href="#/sealed/${lang}/${enc(setId)}">📦 ${nSeal} productos sellados de esta colección</a></div>`:''}</div></section>
+ ${nSeal?`<div class="alt"><a href="#/sealed/${lang}/${enc(setId)}">📦 ${nSeal} productos sellados de esta colección</a></div>`:''}${limOnly?'<p class="lede">La base de datos de cartas aún no tiene los datos de esta colección japonesa: se muestran las imágenes de todas sus cartas, todavía sin nombres ni precios.</p>':''}</div></section>
  <div class="langbar" role="group" aria-label="Idioma de las cartas"><span>Ver las cartas en:</span>${['es','en','ja'].map(chip).join('')}</div>
  <div class="hpbar" id="hp"><span class="lbl">PS</span><div class="track"><div class="fill"></div></div><span class="txt">Cargando cartas… 0/${cards.length}</span></div>
  <div class="tools"><label class="search">${searchIcon}<span class="sr">Buscar carta</span><input id="q" type="search" placeholder="Buscar carta por nombre, número o ilustrador" autocomplete="off"></label>
@@ -633,7 +635,7 @@ async function viewSet(lang,setId,stop){
  $('#sort').onchange=e=>{S.sort=e.target.value;apply()};$('#rar').onchange=e=>{S.rar=e.target.value;apply()};$('#ty').onchange=e=>{S.ty=e.target.value;apply()};
  // carga de detalles
  let done=0,lastSort=0;
- const details=pool(cards,8,async c=>{try{const raw=await api(`${lang}/cards/${enc(c.id)}`,20*H);if(raw){const k=compact(raw,lang);k.img=k.img||c.img;k.enImg=c.enImg;Object.assign(c,k)}}catch(e){}
+ const details=pool(cards,8,async c=>{if(c.limOnly){c.loaded=true;c.eq=null;c.eqDone=true;done++;paintTile(els[c.i],c,S.mode);return}try{const raw=await api(`${lang}/cards/${enc(c.id)}`,20*H);if(raw){const k=compact(raw,lang);k.img=k.img||c.img;k.enImg=c.enImg;Object.assign(c,k)}}catch(e){}
   c.loaded=true;if(c.cat&&c.cat!=='pokemon'){c.eq=null;c.eqDone=true}done++;if(stop())return;if(S.mode===lang)paintTile(els[c.i],c,S.mode);fill.style.width=(done/cards.length*100)+'%';txt.textContent=`Cargando cartas y precios… ${done}/${cards.length}`;
   if(S.sort!=='num'&&Date.now()-lastSort>1500){lastSort=Date.now();apply()}},stop).then(async()=>{if(stop())return;
   for(const c of cards)for(const l of['en','ja']){const src=psaSrc(c,l);if(!src)continue;const v=await psaCached(src);if(v){c.psa=c.psa||{};c.psa[l]=v}}
@@ -666,6 +668,7 @@ const tpId=tp=>{if(!tp)return null;for(const v of Object.values(tp))if(v&&v.prod
 const cmLink=n=>`https://www.cardmarket.com/es/Pokemon/Products/Search?searchString=${enc(n)}`;
 async function openCard(c,m){m=m||c.lang;
  const close=()=>modal.close();
+ if(c.limOnly){modal.innerHTML=`<button class="mx" aria-label="Cerrar">×</button><div class="mbody"><div class="mart"><div class="art">${imgTag(c,true)}</div></div><div><div class="mh"><h2>${esc(c.setName||c.setId)} · #${esc(numOf(c.lid))}</h2><p class="sub">Versión japonesa</p></div><p class="src">La base de datos de cartas aún no tiene el nombre ni el precio de esta carta.</p></div></div>`;$('.mx',modal).onclick=close;if(!modal.open)modal.showModal();return}
  modal.innerHTML=`<button class="mx" aria-label="Cerrar">×</button><div style="padding:30px">${loading('Abriendo la ficha…')}</div>`;$('.mx',modal).onclick=close;if(!modal.open)modal.showModal();
  if(!c.raw){try{const raw=await api(`${c.lang}/cards/${enc(c.id)}`,20*H);if(raw){const k=compact(raw,c.lang);k.img=k.img||c.img;k.enImg=c.enImg;Object.assign(c,k);c.loaded=true}}catch(e){}}
  if(!c.raw){modal.innerHTML=`<button class="mx" aria-label="Cerrar">×</button><div class="empty"><b>No se pudo cargar la carta</b>Inténtalo de nuevo en un momento.</div>`;$('.mx',modal).onclick=close;return}
