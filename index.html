@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PokeTCGdex · Colecciones Pokémon TCG y precios en España</title>
 <meta name="description" content="PokeTCGdex: todas las colecciones de Pokémon TCG en español, inglés y japonés, con el precio de cada carta, precios PSA y productos sellados con su precio en España.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg viewBox='0 0 64 84' xmlns='http://www.w3.org/2000/svg' aria-hidden='true'%3E%3Cdefs%3E%3ClinearGradient id='if' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff3b0'/%3E%3Cstop offset='.42' stop-color='%23ffcb05'/%3E%3Cstop offset='1' stop-color='%23f07a12'/%3E%3C/linearGradient%3E%3ClinearGradient id='is' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f7f9ff'/%3E%3Cstop offset='1' stop-color='%23a9b3cc'/%3E%3C/linearGradient%3E%3ClinearGradient id='ih' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%23fff' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3CclipPath id='ic'%3E%3Crect x='6' y='9.5' width='52' height='65' rx='3'/%3E%3C/clipPath%3E%3C/defs%3E%3Cpath d='M6 10.5V3.5 L6.00 3.5 L10.33 7 L14.67 3.5 L19.00 7 L23.33 3.5 L27.67 7 L32.00 3.5 L36.33 7 L40.67 3.5 L45.00 7 L49.33 3.5 L53.67 7 L58.00 3.5 V10.5Z' fill='url(%23is)' stroke='%231d2c5e' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M6 73.5V80.5 L6.00 80.5 L10.33 77 L14.67 80.5 L19.00 77 L23.33 80.5 L27.67 77 L32.00 80.5 L36.33 77 L40.67 80.5 L45.00 77 L49.33 80.5 L53.67 77 L58.00 80.5 V73.5Z' fill='url(%23is)' stroke='%231d2c5e' stroke-width='1.6' stroke-linejoin='round'/%3E%3Crect x='6' y='9.5' width='52' height='65' rx='3' fill='url(%23if)' stroke='%231d2c5e' stroke-width='2.2'/%3E%3Cg clip-path='url(%23ic)'%3E%3Cpath d='M6 66 58 36v9L6 75z' fill='%23fff' opacity='.3'/%3E%3Cpath d='M6 22 58 -8v5L6 27z' fill='%23fff' opacity='.25'/%3E%3Cpath d='M32.0 23.0 L35.2 28.9 L41.0 25.4 L40.8 32.2 L47.6 32.0 L44.1 37.8 L50.0 41.0 L44.1 44.2 L47.6 50.0 L40.8 49.8 L41.0 56.6 L35.2 53.1 L32.0 59.0 L28.8 53.1 L23.0 56.6 L23.2 49.8 L16.4 50.0 L19.9 44.2 L14.0 41.0 L19.9 37.8 L16.4 32.0 L23.2 32.2 L23.0 25.4 L28.8 28.9Z' fill='%23e3350d' stroke='%231d2c5e' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/g%3E%3Cpath d='M15 14.5 Q15 19 19.5 19 Q15 19 15 23.5 Q15 19 10.5 19 Q15 19 15 14.5Z' fill='%23fff'/%3E%3Cpath d='M50 62.5 Q50 66 53.5 66 Q50 66 50 69.5 Q50 66 46.5 66 Q50 66 50 62.5Z' fill='%23fff'/%3E%3Ctext x='32' y='47' text-anchor='middle' font-family='Arial Black, Arial, sans-serif' font-weight='800' font-size='17' fill='%23fff' stroke='%231d2c5e' stroke-width='4' stroke-linejoin='round' paint-order='stroke'%3ETCG%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://api.tcgdex.net">
@@ -39,12 +40,19 @@ a{color:inherit}
 <style>
 .top{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,var(--red),var(--red2));color:#fff;box-shadow:0 3px 0 #7d1a05,0 8px 24px #0004}
 .top .wrap{display:flex;align-items:center;gap:16px;min-height:76px;flex-wrap:wrap;padding-block:8px}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,#3fa34d 0 9.09%,#e8572a 0 18.18%,#2f8fd8 0 27.27%,#f2b705 0 36.36%,#9b59b6 0 45.45%,#b5651d 0 54.54%,#3b4a5e 0 63.63%,#8a979b 0 72.72%,#e86fb0 0 81.81%,#b8860b 0 90.9%,#a8a291 0);opacity:.9}
 .lens{width:52px;height:52px;border-radius:50%;flex:none;background:radial-gradient(circle at 34% 30%,#fff 0 9%,#9fe2ff 10% 22%,var(--lens) 45%,#11648c 100%);border:4px solid #fff;box-shadow:0 0 0 3px #7d1a05,inset 0 -6px 10px #0004;animation:glow 3.2s ease-in-out infinite}
 @keyframes glow{50%{box-shadow:0 0 0 3px #7d1a05,0 0 18px 4px #9fe2ffaa,inset 0 -6px 10px #0004}}
 .leds{display:flex;gap:6px;align-self:flex-start;margin-top:6px}
 .leds i{width:11px;height:11px;border-radius:50%;border:2px solid #7d1a05;display:block}
 .leds i:nth-child(1){background:#ff6b6b}.leds i:nth-child(2){background:var(--yel)}.leds i:nth-child(3){background:#5fd068}
-.brand{display:flex;flex-direction:column;margin-right:auto}
+.home{display:flex;align-items:center;gap:12px;margin-right:auto;text-decoration:none;color:inherit}
+.pack{width:46px;height:60px;flex:none;filter:drop-shadow(0 3px 0 #7d1a05) drop-shadow(0 6px 10px #0005);transform:rotate(-8deg);transition:transform .25s}
+.home:hover .pack{transform:rotate(4deg) scale(1.08)}
+.pk-shine{transform:translateX(0) skewX(-18deg);animation:pkshine 5s ease-in-out infinite}
+@keyframes pkshine{0%,55%{transform:translateX(0) skewX(-18deg)}100%{transform:translateX(110px) skewX(-18deg)}}
+.brand{display:flex;flex-direction:column}
+.brand b i{font-style:normal;color:#fff}
 .brand b{font-family:"Lilita One",system-ui,sans-serif;font-weight:400;font-size:clamp(22px,2.6vw,32px);color:var(--yel);text-shadow:2px 2px 0 var(--navy),-1px -1px 0 var(--navy),1px -1px 0 var(--navy),-1px 1px 0 var(--navy);line-height:1}
 .brand span{font-size:13px;font-weight:700;opacity:.9}
 .nav{display:flex;gap:6px;background:#0002;padding:5px;border-radius:999px}
@@ -63,13 +71,12 @@ linear-gradient(90deg,transparent 36%,#fff 36% 64%,transparent 64%),
 linear-gradient(transparent 30%,#fff 30% 70%,transparent 70%),
 linear-gradient(33deg,transparent 45%,#fff 45% 55%,transparent 55%),
 linear-gradient(-33deg,transparent 45%,#fff 45% 55%,transparent 55%),#012169}
-@media(max-width:760px){.top{position:static}.top .wrap{gap:8px 10px;min-height:0}.leds{display:none}.lens{width:38px;height:38px;border-width:3px}.brand span{display:none}.nav a{padding:8px 12px;font-size:14px}.langs a span.t{display:none}}
+@media(max-width:760px){.top{position:relative}.top .wrap{gap:8px 10px;min-height:0}.pack{width:34px;height:44px}.brand span{display:none}.nav a{padding:8px 12px;font-size:14px}.langs a span.t{display:none}}
 </style>
 <header class="top">
   <div class="wrap">
-    <div class="lens" aria-hidden="true"></div>
-    <div class="leds" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="brand"><b>PokeTCGdex</b><span>Colecciones Pokémon TCG · cartas, sellados y precios en España</span></div>
+    <a class="home" href="#/cards/es" aria-label="PokeTCGdex, ir al inicio"><svg class="pack" viewBox="0 0 64 84" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="pkf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".42" stop-color="#ffcb05"/><stop offset="1" stop-color="#f07a12"/></linearGradient><linearGradient id="pks" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f9ff"/><stop offset="1" stop-color="#a9b3cc"/></linearGradient><linearGradient id="pkh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="pkc"><rect x="6" y="9.5" width="52" height="65" rx="3"/></clipPath></defs><path d="M6 10.5V3.5 L6.00 3.5 L10.33 7 L14.67 3.5 L19.00 7 L23.33 3.5 L27.67 7 L32.00 3.5 L36.33 7 L40.67 3.5 L45.00 7 L49.33 3.5 L53.67 7 L58.00 3.5 V10.5Z" fill="url(#pks)" stroke="#1d2c5e" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 73.5V80.5 L6.00 80.5 L10.33 77 L14.67 80.5 L19.00 77 L23.33 80.5 L27.67 77 L32.00 80.5 L36.33 77 L40.67 80.5 L45.00 77 L49.33 80.5 L53.67 77 L58.00 80.5 V73.5Z" fill="url(#pks)" stroke="#1d2c5e" stroke-width="1.6" stroke-linejoin="round"/><rect x="6" y="9.5" width="52" height="65" rx="3" fill="url(#pkf)" stroke="#1d2c5e" stroke-width="2.2"/><g clip-path="url(#pkc)"><path d="M6 66 58 36v9L6 75z" fill="#fff" opacity=".3"/><path d="M6 22 58 -8v5L6 27z" fill="#fff" opacity=".25"/><path d="M32.0 23.0 L35.2 28.9 L41.0 25.4 L40.8 32.2 L47.6 32.0 L44.1 37.8 L50.0 41.0 L44.1 44.2 L47.6 50.0 L40.8 49.8 L41.0 56.6 L35.2 53.1 L32.0 59.0 L28.8 53.1 L23.0 56.6 L23.2 49.8 L16.4 50.0 L19.9 44.2 L14.0 41.0 L19.9 37.8 L16.4 32.0 L23.2 32.2 L23.0 25.4 L28.8 28.9Z" fill="#e3350d" stroke="#1d2c5e" stroke-width="1.4" stroke-linejoin="round"/><rect class="pk-shine" x="-26" y="-10" width="18" height="104" fill="url(#pkh)"/></g><path d="M15 14.5 Q15 19 19.5 19 Q15 19 15 23.5 Q15 19 10.5 19 Q15 19 15 14.5Z" fill="#fff"/><path d="M50 62.5 Q50 66 53.5 66 Q50 66 50 69.5 Q50 66 46.5 66 Q50 66 50 62.5Z" fill="#fff"/><text x="32" y="47" text-anchor="middle" font-family="Lilita One, Nunito, system-ui, sans-serif" font-weight="800" font-size="17" fill="#fff" stroke="#1d2c5e" stroke-width="4" stroke-linejoin="round" paint-order="stroke">TCG</text></svg>
+    <div class="brand"><b>Poke<i>TCG</i>dex</b><span>Colecciones Pokémon TCG · cartas, sellados y precios en España</span></div></a>
     <nav class="nav" aria-label="Secciones">
       <a href="#/cards/es" data-sec="cards">Cartas</a>
       <a href="#/sealed/es" data-sec="sealed">Productos sellados</a>
@@ -114,7 +121,8 @@ linear-gradient(-33deg,transparent 45%,#fff 45% 55%,transparent 55%),#012169}
 .hpbar .fill{height:100%;width:0;background:linear-gradient(90deg,#3cc464,#7be08f);border-radius:99px;transition:width .3s}
 .hpbar.eq .fill{background:linear-gradient(90deg,#3a8ee6,#8cc8ff)}
 .hpbar{flex-wrap:wrap}.hpbar .txt{color:var(--soft)}
-.spin{width:42px;height:42px;border-radius:50%;margin:30px auto 10px;border:6px solid var(--line);border-top-color:var(--red);border-right-color:var(--yel);animation:sp 1s linear infinite}
+.spin{width:46px;height:60px;margin:30px auto 10px;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 64 84' xmlns='http://www.w3.org/2000/svg' aria-hidden='true'%3E%3Cdefs%3E%3ClinearGradient id='lf' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff3b0'/%3E%3Cstop offset='.42' stop-color='%23ffcb05'/%3E%3Cstop offset='1' stop-color='%23f07a12'/%3E%3C/linearGradient%3E%3ClinearGradient id='ls' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f7f9ff'/%3E%3Cstop offset='1' stop-color='%23a9b3cc'/%3E%3C/linearGradient%3E%3ClinearGradient id='lh' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%23fff' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3CclipPath id='lc'%3E%3Crect x='6' y='9.5' width='52' height='65' rx='3'/%3E%3C/clipPath%3E%3C/defs%3E%3Cpath d='M6 10.5V3.5 L6.00 3.5 L10.33 7 L14.67 3.5 L19.00 7 L23.33 3.5 L27.67 7 L32.00 3.5 L36.33 7 L40.67 3.5 L45.00 7 L49.33 3.5 L53.67 7 L58.00 3.5 V10.5Z' fill='url(%23ls)' stroke='%231d2c5e' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M6 73.5V80.5 L6.00 80.5 L10.33 77 L14.67 80.5 L19.00 77 L23.33 80.5 L27.67 77 L32.00 80.5 L36.33 77 L40.67 80.5 L45.00 77 L49.33 80.5 L53.67 77 L58.00 80.5 V73.5Z' fill='url(%23ls)' stroke='%231d2c5e' stroke-width='1.6' stroke-linejoin='round'/%3E%3Crect x='6' y='9.5' width='52' height='65' rx='3' fill='url(%23lf)' stroke='%231d2c5e' stroke-width='2.2'/%3E%3Cg clip-path='url(%23lc)'%3E%3Cpath d='M6 66 58 36v9L6 75z' fill='%23fff' opacity='.3'/%3E%3Cpath d='M6 22 58 -8v5L6 27z' fill='%23fff' opacity='.25'/%3E%3Cpath d='M32.0 23.0 L35.2 28.9 L41.0 25.4 L40.8 32.2 L47.6 32.0 L44.1 37.8 L50.0 41.0 L44.1 44.2 L47.6 50.0 L40.8 49.8 L41.0 56.6 L35.2 53.1 L32.0 59.0 L28.8 53.1 L23.0 56.6 L23.2 49.8 L16.4 50.0 L19.9 44.2 L14.0 41.0 L19.9 37.8 L16.4 32.0 L23.2 32.2 L23.0 25.4 L28.8 28.9Z' fill='%23e3350d' stroke='%231d2c5e' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/g%3E%3Cpath d='M15 14.5 Q15 19 19.5 19 Q15 19 15 23.5 Q15 19 10.5 19 Q15 19 15 14.5Z' fill='%23fff'/%3E%3Cpath d='M50 62.5 Q50 66 53.5 66 Q50 66 50 69.5 Q50 66 46.5 66 Q50 66 50 62.5Z' fill='%23fff'/%3E%3Ctext x='32' y='47' text-anchor='middle' font-family='Arial Black, Arial, sans-serif' font-weight='800' font-size='17' fill='%23fff' stroke='%231d2c5e' stroke-width='4' stroke-linejoin='round' paint-order='stroke'%3ETCG%3C/text%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 6px 8px #0004);animation:flip 1.3s ease-in-out infinite}
+@keyframes flip{0%{transform:perspective(320px) rotateY(0) translateY(0)}50%{transform:perspective(320px) rotateY(180deg) translateY(-8px)}100%{transform:perspective(320px) rotateY(360deg) translateY(0)}}
 @keyframes sp{to{transform:rotate(360deg)}}
 .wait{text-align:center;color:var(--soft);font-weight:700;padding:30px 0 60px}
 .empty{text-align:center;padding:50px 20px;color:var(--soft);font-weight:700}
@@ -124,13 +132,15 @@ linear-gradient(-33deg,transparent 45%,#fff 45% 55%,transparent 55%),#012169}
 
 <style>
 .serie{margin:26px 0 10px;display:flex;align-items:center;gap:12px}
-.serie h2{font-size:26px}
+.serie h2{font-size:26px;display:flex;align-items:center;gap:8px}.serie h2::before{content:"";width:18px;height:18px;flex:none;background:var(--yel);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);filter:drop-shadow(0 1px 0 var(--red2))}
 .serie::after{content:"";flex:1;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--red),transparent)}
 .serie small{color:var(--soft);font-weight:800;font-size:14px}
 .sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}
 .set{position:relative;display:flex;flex-direction:column;gap:8px;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:14px;text-decoration:none;color:inherit;transition:transform .15s,box-shadow .15s,border-color .15s;overflow:hidden}
 .set:hover{transform:translateY(-3px);border-color:var(--red);box-shadow:0 10px 24px #1d2c5e22}
 .set .logo{height:104px;display:flex;align-items:center;justify-content:center;background:var(--panel2);border-radius:12px;padding:8px;position:relative;overflow:hidden}
+.set .logo::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,#ffffff80 44%,#9fe2ff66 50%,#ffcb0566 56%,transparent 70%);transform:translateX(-120%);transition:transform .8s ease}
+.set:hover .logo::after,.set:focus-visible .logo::after{transform:translateX(120%)}
 .logo img+.tx,.fan:not(:empty)+.tx{display:none}.logo.noimg .tx{display:block}
 .fan{position:absolute;inset:6px 0}.fan img{position:absolute;top:0;height:100%;left:50%;border-radius:5px;box-shadow:0 4px 12px #0004;transform-origin:50% 90%;transition:transform .25s}
 .fan img:nth-child(1){transform:translateX(-50%) translateX(-34%) rotate(-12deg)}.fan img:nth-child(2){transform:translateX(-50%) translateX(34%) rotate(12deg)}.fan img:last-child{transform:translateX(-50%);z-index:2}
@@ -280,6 +290,7 @@ footer b{color:var(--yel)}
 footer details{margin-top:10px}
 footer summary{cursor:pointer;font-weight:800;color:#fff}
 footer p{max-width:90ch}
+.energies{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}.energies .ty{width:28px;height:28px;box-shadow:inset 0 -3px 0 #0003,0 0 0 2px #ffffff22}.energies .ty svg{width:17px;height:17px}
 </style>
 
 <footer>
@@ -878,6 +889,7 @@ async function viewSealedSet(lang,setId,stop){
   $('#pl').innerHTML=rows.length?`<div class="prods">${rows.map(([p,nm])=>prodHTML(p,nm,lang,null,s)).join('')}</div>`:`<div class="empty"><b>No hay productos que coincidan</b>${all.length?'Prueba con otro tipo o quita la búsqueda.':'Cardmarket no tiene productos sellados enlazados a esta colección.'}</div>`};
  let t;$('#q').oninput=e=>{clearTimeout(t);t=setTimeout(()=>{SS.q=e.target.value;draw()},120)};$('#sort').onchange=e=>{SS.sort=e.target.value;draw()};if($('#us'))$('#us').onchange=draw;draw()}
 
+$('footer .wrap').insertAdjacentHTML('afterbegin',`<div class="energies" aria-hidden="true">${Object.keys(TYPES).map(tyIcon).join('')}</div>`);
 $('#kfoot').onclick=e=>{e.preventDefault();keyDialog()};
 refresh();
 }
