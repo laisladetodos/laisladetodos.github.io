@@ -412,7 +412,10 @@ async function loadSets(lang){
 function setInfo(lang,id){return(SETS[lang]&&SETS[lang].find(s=>s.id===id))||SNAPIDX[lang].get(id)||null}
 async function setDate(lang,id){const s=setInfo(lang,id);if(s&&s.date)return s.date;try{const d=await api(lang+'/sets/'+enc(id),7*DAY);return d&&d.releaseDate||''}catch(e){return''}}
 const expOf=(lang,id)=>{const s=SNAPIDX[lang==='es'?'en':lang].get(id)||SNAPIDX[lang].get(id);return s&&s.idExp||0};
-const sealedOf=(lang,id)=>{const e=expOf(lang,id);return e&&SNAP.exp&&SNAP.exp[e]||[]};
+/* colecciones que comparten catálogo en Cardmarket: cada producto va solo a la suya */
+const SUBSEAL={'30th-c':['30th',/Classic Collection/i],cel25cc:['cel25',/Classic Collection/i],swsh9tg:['swsh9',/Trainer Gallery/i],swsh10tg:['swsh10',/Trainer Gallery/i],swsh11tg:['swsh11',/Trainer Gallery/i],swsh12tg:['swsh12',/Trainer Gallery/i],'swsh12.5gg':['swsh12.5',/Galarian Gallery/i],'swsh4.5sv':['swsh4.5',/Shiny Vault/i],exu:['ex10',/Unown/i],ex4:['ex2',/Magma|Aqua/i]};
+const PARSUB={};for(const[sub,[par,re]]of Object.entries(SUBSEAL))(PARSUB[par]=PARSUB[par]||[]).push(re);
+const sealedOf=(lang,id)=>{const e=expOf(lang,id);const all=e&&SNAP.exp&&SNAP.exp[e]||[];if(lang==='ja')return all;const sb=SUBSEAL[id];if(sb)return all.filter(p=>sb[1].test(p[1]));const ps=PARSUB[id];return ps?all.filter(p=>!ps.some(re=>re.test(p[1]))):all};
 
 /* ---------- equivalencias entre idiomas ---------- */
 const PROMO=/^(SV-P|S-P|SM-P|XY-P|BW-P|M-P|svp|swshp|smp|xyp|bwp|mep|basep|np|dpp|hgssp)$/i;
