@@ -247,7 +247,7 @@ dialog.modal::backdrop{background:#0b1030cc;backdrop-filter:blur(3px)}
 .chip[hidden]{display:none}
 .psac .btn{margin-top:4px;font-size:13px}
 @media(max-width:900px){.psag{grid-template-columns:1fr}}
-@media(max-width:760px){.mbody{grid-template-columns:1fr;padding:16px}.mart{position:static;max-width:280px;margin:0 auto}}
+@media(max-width:760px){.mbody{grid-template-columns:1fr;padding:16px}.mart{position:static;max-width:280px;width:100%;margin:0 auto}}
 </style>
 
 <style>
@@ -258,6 +258,12 @@ dialog.modal::backdrop{background:#0b1030cc;backdrop-filter:blur(3px)}
 .prod .ic img{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);object-fit:contain}
 .prod .ic .iclbl{position:absolute;left:0;right:0;bottom:0;background:#000b;color:#fff;font-size:10px;font-weight:800;text-align:center;padding:2px 3px;line-height:1.2}
 .prod .ic svg{width:48px;height:48px}
+.prod{cursor:pointer;transition:border-color .15s,transform .15s}.prod:hover{border-color:var(--yel);transform:translateY(-2px)}
+.prod button.ic{border:0;padding:0;cursor:zoom-in;font:inherit}
+.prod h3 .pt{all:unset;cursor:pointer;font:inherit}.prod h3 .pt:hover{text-decoration:underline}.prod h3 .pt:focus-visible,.prod button.ic:focus-visible{outline:3px solid var(--yel);outline-offset:2px;border-radius:6px}
+.pimg{position:relative;aspect-ratio:1;background:#fff;border-radius:16px;box-shadow:0 14px 40px #0005;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.pimg img{position:absolute;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px);object-fit:contain}
+.pimg{width:100%}.pimg>svg{width:96px;height:96px}.pimg:has(img)>svg{display:none}.pimg .eqb{left:10px;bottom:10px}
 .prod h3{font-family:"Nunito",system-ui,sans-serif;font-weight:800;font-size:16px;line-height:1.25}
 .prod .orig{font-size:12.5px;color:var(--soft);font-weight:600;margin-top:2px}
 .prod .pr{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -455,8 +461,8 @@ async function viewSets(lang,_s,stop){
   else html=`<div class="sets" style="margin-top:18px">${list.map(s=>setTile(lang,s)).join('')}</div>`;
   const nh=sets.filter(s=>s.hidden&&!(lang==='ja'&&/^CS/.test(s.id))).length;$('#list').innerHTML=html+(nh&&!q?`<p class="lede" style="margin-top:22px">No se muestran ${nh} colecciones antiguas porque la base de datos de cartas todavía no tiene sus cartas.</p>`:'');hits(lang,q,stop)};
  let t;$('#q').oninput=()=>{clearTimeout(t);t=setTimeout(draw,160)};$('#sort').onchange=draw;$('#serie').onchange=draw;draw();redraw=()=>{const y=scrollY;const f=document.activeElement===$('#q');$('#list').innerHTML&&draw();scrollTo(0,y);if(f)$('#q').focus()}}
-function setTile(lang,s,sealed){const n=sealedOf(lang,s.id).length;const logo=setCover(lang,s);
- return `<a class="set" href="#/${sealed?'sealed':'cards'}/${lang}/${enc(s.id)}"><div class="logo" data-l="${lang}" data-id="${esc(s.id)}">${logo}</div><h3>${s.symbol?`<img loading="lazy" src="${esc(s.symbol)}.webp" alt="" onerror="this.remove()">`:''}${esc(s.name)}</h3>
+function setTile(lang,s,sealed){const n=sealedOf(lang,s.id).length;const logo=setCover(lang,s,!!sealed);
+ return `<a class="set" href="#/${sealed?'sealed':'cards'}/${lang}/${enc(s.id)}"><div class="logo" data-l="${lang}" data-id="${esc(s.id)}"${sealed&&lang==='ja'?' data-w="1"':''}>${logo}</div><h3>${s.symbol?`<img loading="lazy" src="${esc(s.symbol)}.webp" alt="" onerror="this.remove()">`:''}${esc(s.name)}</h3>
  <div class="m">${s.date?`<span class="tag">${fdate(s.date)}</span>`:''}${s.total?`<span class="tag">${s.official&&s.official!==s.total?`${s.official} + ${s.total-s.official}`:s.total} cartas</span>`:''}${s.abbr?`<span class="tag">${esc(s.abbr)}</span>`:`<span class="tag">${esc(s.id)}</span>`}${n?`<span class="tag sl">${n} sellados</span>`:''}${s.fresh?'<span class="tag new">Nueva</span>':''}</div>${sealed||''}</a>`}
 let hitT=0;
 async function hits(lang,q,stop){const box=$('#hits');if(!box)return;const my=++hitT;if(q.length<3){box.innerHTML='';return}
@@ -552,7 +558,18 @@ function cardImgs(c,big){const L=[],w=big?'/high.webp':'/low.webp',p=big?'/high.
  const seen=new Set();return L.filter(x=>!seen.has(x[0])&&seen.add(x[0]))}
 function imgTag(c,big){const L=cardImgs(c,big);if(!L.length)return'';const[f,...rest]=L;
  return `<img ${big?'':'loading="lazy" '}src="${esc(f[0])}" alt="${esc(c.name)}" data-alt="${esc(JSON.stringify(rest))}" onerror="__imf(this)">${f[1]?`<span class="eqb">${esc(f[1])}</span>`:''}`}
-function setCover(lang,s){const tx=`<span class="tx">${esc(s.name)}</span>`;const L=[];
+/* colección inglesa equivalente de cada colección japonesa (para usar su logo en sellados) */
+const JA2EN={ADV1:'ex1','BW8a':'bw8',CP1:'dc1',CP2:'g1',SM1S:'sm1',SM1M:'sm1',SM1p:'sm1',SM2K:'sm2',SM2L:'sm2',SM2p:'sm2',SM3H:'sm3',SM3N:'sm3',SM3p:'sm3.5',SM4A:'sm4',SM4S:'sm4',SM4p:'sm4',SM5S:'sm5',SM5M:'sm5',SM5p:'sm5',SM6:'sm6',SM6a:'sm7.5',SM6b:'sm7',SM7:'sm7',SM7a:'sm8',SM7b:'sm8',SM8:'sm8',SM8a:'sm9',SM8b:'sm115',SM9:'sm9',SM9a:'sm10',SM9b:'sm10',SM10:'sm10',SM10a:'sm11',SM10b:'sm11',SM11:'sm11',SM11a:'sm12',SM11b:'sm12',SM12:'sm12',SM12a:'sm12','SM-P':'smp',
+ S1W:'swsh1',S1H:'swsh1',S1a:'swsh1',S2:'swsh2',S2a:'swsh2',S3:'swsh3',S3a:'swsh3',S4:'swsh4',S4a:'swsh4.5',S5I:'swsh5',S5R:'swsh5',S5a:'swsh5',S6H:'swsh6',S6K:'swsh6',S6a:'swsh7',S7D:'swsh7',S7R:'swsh7',S8:'swsh8',S8a:'cel25',S8b:'swsh8',S9:'swsh9',S9a:'swsh10',S10D:'swsh10',S10P:'swsh10',S10a:'swsh11',S10b:'swsh10.5',S11:'swsh11',S11a:'swsh12',S12:'swsh12',S12a:'swsh12.5','S-P':'swshp',
+ SV1S:'sv01',SV1V:'sv01',SV1a:'sv02',SV2P:'sv02',SV2D:'sv02',SV2a:'sv03.5',SV3:'sv03',SV3a:'sv04',SV4K:'sv04',SV4M:'sv04',SV4a:'sv04.5',SV5K:'sv05',SV5M:'sv05',SV5a:'sv06',SV6:'sv06',SV6a:'sv06.5',SV7:'sv07',SV7a:'sv08',SV8:'sv08',SV8a:'sv08.5',SV9:'sv09',SV9a:'sv10',SV10:'sv10',SV11B:'sv10.5b',SV11W:'sv10.5w','SV-P':'svp',
+ M1L:'me01',M1S:'me01',MBG:'me01',M2:'me02',M2a:'me02.5',MC:'me02.5',M3:'me03',M4:'me04',M5:'me05',M6:'me06',M6a:'30th',MF:'30th','M-P':'mep'};
+const JASER=[[/^M/,'me01'],[/^SV/,'sv01'],[/^SM/,'sm1'],[/^S/,'swsh1'],[/^XY|^CP/,'xy1'],[/^BW/,'bw1'],[/^ADV|^PCG/,'ex1']];
+function enLogos(en){const L=[];const e=SNAPIDX.en.get(en);if(e&&e.logo)L.push(e.logo+'.webp',e.logo+'.png');L.push(PTCG+ptcgSet(en)+'/logo.png');return L}
+function jaEnLogos(s){const id=s.id;let en=JA2EN[id];const L=[];if(en)L.push(...enLogos(en));
+ const ser=(JASER.find(([re])=>re.test(id))||[])[1];if(ser&&ser!==en)L.push(...enLogos(ser));
+ if(/^M/.test(id)&&en!=='me01')L.push(...enLogos('me01'));return[...new Set(L)]}
+function setCover(lang,s,sealed){const tx=`<span class="tx">${esc(s.name)}</span>`;const L=[];
+ if(sealed&&lang==='ja'&&!s.logo){const J=jaEnLogos(s);if(J.length)return `<img loading="lazy" src="${esc(J[0])}" alt="" data-alt="${esc(JSON.stringify(J.slice(1).map(u=>[u,''])))}" onerror="__imf(this)">${tx}`}
  if(s.logo)L.push(s.logo+'.webp',s.logo+'.png');
  if(lang==='es'){const e=SNAPIDX.en.get(s.id);if(e&&e.logo&&e.logo!==s.logo)L.push(e.logo+'.webp')}
  if(lang!=='ja')L.push(PTCG+ptcgSet(s.id)+'/logo.png');
@@ -694,7 +711,7 @@ function tpTable(tp){if(!tp)return'<p class="src">Sin datos de TCGplayer.</p>';c
  return Object.entries(tp).filter(([k,v])=>v&&typeof v==='object'&&(pos(v.marketPrice)||pos(v.midPrice))).map(([k,v])=>`<table class="ptab"><tr><td><b>${esc(VN[k]||k)}</b> · mercado</td><td>${USD.format(v.marketPrice||v.midPrice)} · ${eur((v.marketPrice||v.midPrice)*USD_EUR)}</td></tr>${pos(v.lowPrice)?`<tr><td>Más bajo</td><td>${USD.format(v.lowPrice)}</td></tr>`:''}${pos(v.highPrice)?`<tr><td>Más alto</td><td>${USD.format(v.highPrice)}</td></tr>`:''}</table>`).join('')||'<p class="src">Sin datos de TCGplayer.</p>'}
 const tpId=tp=>{if(!tp)return null;for(const v of Object.values(tp))if(v&&v.productId)return v.productId;return null};
 const cmLink=n=>`https://www.cardmarket.com/es/Pokemon/Products/Search?searchString=${enc(n)}`;
-async function openCard(c,m){m=m||c.lang;
+async function openCard(c,m){m=m||c.lang;modal.setAttribute('aria-label','Detalle de carta');
  const close=()=>modal.close();
  if(c.limOnly){modal.innerHTML=`<button class="mx" aria-label="Cerrar">×</button><div class="mbody"><div class="mart"><div class="art">${imgTag(c,true)}</div></div><div><div class="mh"><h2>${esc(c.setName||c.setId)} · #${esc(numOf(c.lid))}</h2><p class="sub">Versión japonesa</p></div><p class="src">La base de datos de cartas aún no tiene el nombre ni el precio de esta carta.</p></div></div>`;$('.mx',modal).onclick=close;if(!modal.open)modal.showModal();return}
  modal.innerHTML=`<button class="mx" aria-label="Cerrar">×</button><div style="padding:30px">${loading('Abriendo la ficha…')}</div>`;$('.mx',modal).onclick=close;if(!modal.open)modal.showModal();
@@ -776,19 +793,43 @@ const tpU=pid=>`https://tcgplayer-cdn.tcgplayer.com/product/${pid}_200w.jpg`;
 function prodImg(id,lang){const k=String(id);const t=SI.tp&&SI.tp.m&&SI.tp.m[k];
  if(lang==='es'){const e=SI.es&&SI.es.m&&SI.es.m[k];if(e)return{u:(SI.es.p||'')+e,lbl:''};return t?{u:tpU(t),lbl:'Foto de la versión inglesa'}:null}
  return t?{u:tpU(t),lbl:''}:null}
-function prodHTML(p,nm,lang,s){const[id,name,cat,trend,low,avg,avg7,avg30]=p;const tr=pos(avg7)&&pos(avg30)?(avg7/avg30-1)*100:null;
- const q=lang==='es'?nm+' pokemon español':lang==='ja'?name+' pokemon japonés':name+' pokemon inglés';
+const PRODS=new Map();
+function shopQ(p,nm,lang,s){const name=p[1];const sn=s&&s.name||'';
+ if(lang==='es'){const base=nm.replace(/ · /g,' ');return `Pokémon ${sn&&!norm(base).includes(norm(sn))?sn+' ':''}${base} español`}
+ return `Pokémon ${name}${lang==='ja'?' japonés':' inglés'}`.replace(/\s+/g,' ')}
+function prodImgs(id,lang,big){const k=String(id);const t=SI.tp&&SI.tp.m&&SI.tp.m[k];const e=lang==='es'&&SI.es&&SI.es.m&&SI.es.m[k];const L=[];
+ if(e)L.push([(SI.es.p||'')+e,'']);
+ if(t){const lb=lang==='es'?'Foto de la versión inglesa':'';if(big)L.push([`https://tcgplayer-cdn.tcgplayer.com/product/${t}_in_1000x1000.jpg`,lb],[`https://tcgplayer-cdn.tcgplayer.com/product/${t}_400w.jpg`,lb]);L.push([tpU(t),lb])}
+ return L}
+function prodHTML(p,nm,lang,s,ctx){const[id,name,cat,trend,low,avg,avg7,avg30]=p;const tr=pos(avg7)&&pos(avg30)?(avg7/avg30-1)*100:null;const set=s||ctx||null;
+ PRODS.set(String(id),{p,nm,lang,s:set});
  const im=prodImg(id,lang);
- return `<article class="prod"><div class="ic${im?' hasimg':''}">${scIcon(cat,SCOL[cat]||'#555')}${im?`<img loading="lazy" src="${esc(im.u)}" alt="${esc(nm)}" onerror="this.parentNode.classList.remove('hasimg');this.remove()">${im.lbl?`<span class="iclbl">${esc(im.lbl)}</span>`:''}`:''}</div><div><h3>${esc(nm)}</h3>${nm!==name?`<div class="orig">${esc(name)}</div>`:''}${s?`<div class="orig">${esc(s.name)}</div>`:''}
+ return `<article class="prod" data-pid="${esc(String(id))}"><button type="button" class="ic${im?' hasimg':''}" aria-label="Ver ${esc(nm)} en grande">${scIcon(cat,SCOL[cat]||'#555')}${im?`<img loading="lazy" src="${esc(im.u)}" alt="${esc(nm)}" onerror="this.parentNode.classList.remove('hasimg');this.remove()">${im.lbl?`<span class="iclbl">${esc(im.lbl)}</span>`:''}`:''}</button><div><h3><button type="button" class="pt">${esc(nm)}</button></h3>${nm!==name?`<div class="orig">${esc(name)}</div>`:''}${s?`<div class="orig">${esc(s.name)}</div>`:''}
  <div class="pr"><b>${pos(trend)?eur(trend):'Sin precio'}</b>${pos(avg30)?`<span>Media 30 días ${eur(avg30)}</span>`:''}${pos(low)?`<span>Desde ${eur(low)}</span>`:''}${tr!=null?`<span class="${tr>=0?'up':'dn'}">${tr>=0?'▲':'▼'} ${Math.abs(tr).toFixed(0)} %</span>`:''}</div>
  <div class="m" style="margin-top:6px">${USONLY.test(name)?'<span class="tag new">Exclusivo EE. UU.</span>':''}${/\bCase\b/.test(name)?'<span class="tag">Case: varias unidades precintadas</span>':''}<span class="tag">${(SCAT[cat]||['Otros'])[0]}</span></div>
- <div class="links"><a class="btn" target="_blank" rel="noopener" href="${cmLink(name)}">Cardmarket</a><a class="btn y" target="_blank" rel="noopener" href="https://www.google.es/search?tbm=shop&q=${enc(q)}">Tiendas en España</a></div></div></article>`}
+ <div class="links"><a class="btn" target="_blank" rel="noopener" href="${cmLink(name)}">Cardmarket</a><a class="btn y" target="_blank" rel="noopener" href="https://www.google.es/search?tbm=shop&q=${enc(shopQ(p,nm,lang,set))}" title="Buscar este producto en tiendas de España">Tiendas en España</a></div></div></article>`}
+function openProd(pid){const d=PRODS.get(String(pid));if(!d)return;const{p,nm,lang,s}=d;const[id,name,cat,trend,low,avg,avg7,avg30,added]=p;
+ const tr=pos(avg7)&&pos(avg30)?(avg7/avg30-1)*100:null;const L=prodImgs(id,lang,true);const t=SI.tp&&SI.tp.m&&SI.tp.m[String(id)];
+ const rows=[['Tendencia',trend],['Desde',low],['Media de venta',avg],['Media 7 días',avg7],['Media 30 días',avg30]].filter(r=>pos(r[1]));
+ const tab=rows.length?`<table class="ptab">${rows.map(r=>`<tr><td>${r[0]}</td><td>${eur(r[1])}</td></tr>`).join('')}${tr!=null?`<tr><td>Variación 7 vs 30 días</td><td class="${tr>=0?'up':'dn'}">${tr>=0?'▲':'▼'} ${Math.abs(tr).toFixed(1)} %</td></tr>`:''}</table>`:'<p class="src">Cardmarket todavía no tiene ventas de este producto.</p>';
+ const img=L.length?`<img src="${esc(L[0][0])}" alt="${esc(nm)}" data-alt="${esc(JSON.stringify(L.slice(1)))}" onerror="__imf(this)">${L[0][1]?`<span class="eqb">${esc(L[0][1])}</span>`:''}`:'';
+ const dt=added&&/^\d{4}-\d\d-\d\d/.test(String(added))?fdate(String(added)):'';
+ modal.setAttribute('aria-label','Detalle del producto');
+ modal.innerHTML=`<button class="mx" aria-label="Cerrar">×</button><div class="mbody"><div class="mart"><div class="pimg">${scIcon(cat,SCOL[cat]||'#555')}${img}</div></div>
+ <div><div class="mh"><h2>${esc(nm)}</h2><p class="sub">${s?esc(s.name)+' · ':''}Producto en ${LANG[lang].name.toLowerCase()}</p></div>
+ ${nm!==name?`<p class="src">Nombre en Cardmarket: ${esc(name)}</p>`:''}
+ <div class="facts"><span class="tag">${(SCAT[cat]||['Otros'])[0]}</span>${USONLY.test(name)?'<span class="tag new">Exclusivo EE. UU.</span>':''}${/\bCase\b/.test(name)?'<span class="tag">Case: varias unidades precintadas</span>':''}${s&&s.date?`<span class="tag">Colección de ${fdate(s.date)}</span>`:''}${dt?`<span class="tag">En Cardmarket desde ${dt}</span>`:''}</div>
+ <div class="pp"><div class="pbox"><h3><i class="flag ${lang}"></i>Precio en España<span class="big">${pos(trend)?eur(trend):'Sin precio'}</span></h3><p class="src">Cardmarket · precios en euros${lang==='es'?'. Cardmarket agrupa el mismo producto en todos los idiomas europeos: al comprar, filtra por «Español»':lang==='ja'?' de la edición japonesa':''}.</p>${tab}
+ <div class="links"><a class="btn" target="_blank" rel="noopener" href="${cmLink(name)}">Ver en Cardmarket</a><a class="btn y" target="_blank" rel="noopener" href="https://www.google.es/search?tbm=shop&q=${enc(shopQ(p,nm,lang,s))}">Buscar este producto en tiendas de España</a>${t&&lang!=='es'?`<a class="btn" target="_blank" rel="noopener" href="https://www.tcgplayer.com/product/${enc(t)}">Ver en TCGplayer</a>`:''}</div></div></div>
+ ${s?`<div class="links" style="margin-top:12px"><a class="btn" href="#/cards/${lang}/${enc(s.id)}"><i class="flag ${lang}"></i>Ver las cartas de ${esc(s.name)}</a></div>`:''}</div></div>`;
+ $('.mx',modal).onclick=()=>modal.close();$$('.mbody a[href^="#/"]',modal).forEach(a=>a.addEventListener('click',()=>modal.close()));if(!modal.open)modal.showModal()}
+document.addEventListener('click',e=>{const pr=e.target.closest&&e.target.closest('.prod[data-pid]');if(!pr||e.target.closest('a'))return;openProd(pr.dataset.pid)});
 async function viewSealedSet(lang,setId,stop){
  app.innerHTML=loading('Abriendo el almacén de sobres…');
  await Promise.all([loadSets(lang).catch(()=>{}),loadSealImgs()]);if(stop())return;
  const s=setInfo(lang,setId)||{id:setId,name:setId};const all=sealedOf(lang,setId);
  app.innerHTML=`<div class="band"><div class="crumbs"><a href="#/sealed/${lang}">Productos sellados en ${LANG[lang].name.toLowerCase()}</a><span>›</span><span>${esc(s.serieName||'')}</span></div>
- <section class="sethead"><div class="logo" data-l="${lang}" data-id="${esc(s.id)}">${setCover(lang,s)}</div>
+ <section class="sethead"><div class="logo" data-l="${lang}" data-id="${esc(s.id)}"${lang==='ja'?' data-w="1"':''}>${setCover(lang,s,true)}</div>
  <div><h1 style="font-size:clamp(28px,3.4vw,42px)">${esc(s.name)} · sellados</h1><p class="lede">${esc(s.serieName||'')}${s.date?' · '+fdate(s.date):''} · ${all.length} productos en Cardmarket</p>
  <div class="alt"><a href="#/cards/${lang}/${enc(setId)}"><i class="flag ${lang}"></i>Ver las cartas de la colección</a>${lang!=='ja'?['es','en'].filter(l=>l!==lang).map(l=>`<a href="#/sealed/${l}/${enc(setId)}"><i class="flag ${l}"></i>Sellados en ${LANG[l].name.toLowerCase()}</a>`).join(''):''}</div></div></section>
  <div class="tools"><label class="search">${searchIcon}<span class="sr">Buscar producto</span><input id="q" type="search" placeholder="Buscar producto (sobre, caja, lata, blíster…)" autocomplete="off"></label>
@@ -805,7 +846,7 @@ async function viewSealedSet(lang,setId,stop){
   const order=Object.keys(SCAT);const tr=p=>pos(p[6])&&pos(p[7])?p[6]/p[7]:-1;
   const cmp={pd:(a,b)=>(b[0][3]||-1)-(a[0][3]||-1),pa:(a,b)=>(a[0][3]||1e9)-(b[0][3]||1e9),cat:(a,b)=>order.indexOf(a[0][2])-order.indexOf(b[0][2])||/Case/.test(a[0][1])-/Case/.test(b[0][1])||(a[0][3]||1e9)-(b[0][3]||1e9),az:(a,b)=>a[1].localeCompare(b[1],'es'),tr:(a,b)=>tr(b[0])-tr(a[0]),new:(a,b)=>String(b[0][8]||'').localeCompare(String(a[0][8]||''))||b[0][0]-a[0][0]}[SS.sort];
   rows.sort(cmp);$('#cnt').textContent=`${rows.length} productos`;
-  $('#pl').innerHTML=rows.length?`<div class="prods">${rows.map(([p,nm])=>prodHTML(p,nm,lang)).join('')}</div>`:`<div class="empty"><b>No hay productos que coincidan</b>${all.length?'Prueba con otro tipo o quita la búsqueda.':'Cardmarket no tiene productos sellados enlazados a esta colección.'}</div>`};
+  $('#pl').innerHTML=rows.length?`<div class="prods">${rows.map(([p,nm])=>prodHTML(p,nm,lang,null,s)).join('')}</div>`:`<div class="empty"><b>No hay productos que coincidan</b>${all.length?'Prueba con otro tipo o quita la búsqueda.':'Cardmarket no tiene productos sellados enlazados a esta colección.'}</div>`};
  let t;$('#q').oninput=e=>{clearTimeout(t);t=setTimeout(()=>{SS.q=e.target.value;draw()},120)};$('#sort').onchange=e=>{SS.sort=e.target.value;draw()};if($('#us'))$('#us').onchange=draw;draw()}
 
 $('#kfoot').onclick=e=>{e.preventDefault();keyDialog()};
