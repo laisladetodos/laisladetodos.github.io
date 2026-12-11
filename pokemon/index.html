@@ -227,12 +227,14 @@ dialog.modal::backdrop{background:#0b1030cc;backdrop-filter:blur(3px)}
 .slab.g9{background:#1d2c5e}.slab.g8{background:#5b6585}.slab.lo{background:#8a8f9e}
 .elinks{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .elinks a{font-size:12.5px;font-weight:800;padding:3px 8px;border-radius:8px;border:1px solid var(--line);text-decoration:none;background:var(--panel2)}
-.px div.psa{border-top:1px dotted var(--line);margin-top:2px;padding-top:3px}
+.px div.psa{border-top:1px dotted var(--line);margin-top:2px;padding-top:3px}.px div.psa[hidden]{display:none}
 .px div.psa span{display:inline-flex;align-items:center;gap:4px}
 .keyf{display:grid;gap:12px;padding:26px;max-width:640px}
 .keyf ol{margin:0;padding-left:20px;font-weight:600;color:var(--soft)}
 .keyf input{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--panel2);padding:0 12px;font-size:16px;width:100%}
 .mini .px{display:none}
+.chip[hidden]{display:none}
+.psac .btn{margin-top:4px;font-size:13px}
 @media(max-width:900px){.psag{grid-template-columns:1fr}}
 @media(max-width:760px){.mbody{grid-template-columns:1fr;padding:16px}.mart{position:static;max-width:280px;margin:0 auto}}
 </style>
@@ -269,7 +271,7 @@ footer p{max-width:90ch}
       <p><b>Versión inglesa:</b> precio de mercado de TCGplayer, donde solo se venden copias en inglés, pasado a euros con el cambio del día. Si TCGplayer no tiene dato, se usa Cardmarket y se indica.</p>
       <p><b>Versión japonesa:</b> tendencia de Cardmarket de la carta japonesa. En colecciones en inglés o español se busca automáticamente la carta japonesa con el mismo Pokémon, la misma ilustración y los mismos PS; por eso aparece con «≈». Entrenadores y Energías no tienen equivalencia automática.</p>
       <p><b>Sellados:</b> tendencia, media de 30 días y precio más bajo publicado en Cardmarket. Los productos exclusivos de EE. UU. (Pokémon Center, checklane, cadenas americanas) se ocultan por defecto en español.</p>
-      <p><b>PSA:</b> mediana de las ventas completadas de cada nota (PSA 10, 9, 8…), precios por <a href="https://www.pokeinvest.io" style="color:var(--yel)">PokeInvest</a>, para copias inglesas y japonesas. Necesita tu clave gratuita (1.000 consultas al mes; 1 por carta) y cada resultado se guarda 7 días. Las copias en español graduadas no tienen registro público de ventas, así que se enlazan las ventas cerradas de eBay. <a href="#" id="kfoot" style="color:var(--yel)">Gestionar mi clave PSA</a></p>
+      <p><b>PSA:</b> cada carta enlaza a su ficha de <a href="https://www.pricecharting.com" style="color:var(--yel)">PriceCharting</a>, que tiene el precio de todas las notas (PSA 10, 9.5, 9, 8, 7…) de las versiones inglesa y japonesa. PriceCharting no permite copiar sus precios a otras webs, así que no se muestran aquí dentro. Las cartas en español graduadas no tienen registro en ninguna fuente, así que se enlazan sus ventas cerradas de eBay. Si quieres ver cifras dentro de la web, puedes añadir una clave gratuita de PokeInvest (opcional). <a href="#" id="kfoot" style="color:var(--yel)">Gestionar clave</a></p>
     </details>
     <p style="opacity:.75;margin-top:14px">Proyecto de aficionado sin relación con The Pokémon Company, Nintendo, Creatures o Game Freak. Los precios son orientativos.</p>
   </div>
@@ -484,17 +486,32 @@ function keyDialog(after){
  if(!modal.open)modal.showModal();$('.mx',modal).onclick=()=>modal.close();
  const save=k=>{PSA.key=k;try{k?localStorage.setItem('pi-key',k):localStorage.removeItem('pi-key')}catch(e){}toast(k?'Clave guardada: ya puedes ver precios PSA.':'Clave eliminada.');if(after)after();else modal.close()};
  $('#kf').onsubmit=e=>{e.preventDefault();save($('#kv').value.trim())};if($('#kdel'))$('#kdel').onclick=()=>save('')}
-function psaSection(c){const name=(psaSrc(c,'en')||c).name||c.name;
- return `<div class="pbox"><h3>Precios PSA por nota</h3><p class="src">Mediana de ventas completadas de cartas graduadas, pasada a euros. Precios por <a href="https://www.pokeinvest.io" target="_blank" rel="noopener">PokeInvest</a>.${PSA.key?'':' <a href="#" id="kopen">Activar con tu clave gratuita</a>'}</p>
- <div class="psag"><div class="psac"><h4><i class="flag es"></i>Versión española</h4><p>No existe un registro público de ventas de copias en español graduadas: ninguna fuente de precios las separa. Consulta ventas reales:</p>${ebayLinks(c.lang==='es'?c.name:name,c.lid,'es')}</div>
- <div class="psac" id="psa-en"><h4><i class="flag en"></i>Versión inglesa</h4><p>${psaSrc(c,'en')?(PSA.key?'<span class="shim"></span>':PSAERR.nokey):'Sin carta internacional equivalente.'}</p>${psaSrc(c,'en')?ebayLinks(psaSrc(c,'en').name,psaSrc(c,'en').lid,'en'):''}</div>
- <div class="psac" id="psa-ja"><h4><i class="flag ja"></i>Versión japonesa</h4><p>${psaSrc(c,'ja')?(PSA.key?'<span class="shim"></span>':PSAERR.nokey):(c.cat==='pokemon'?'Sin carta japonesa equivalente.':'Entrenadores y Energías no tienen equivalencia automática.')}</p>${psaSrc(c,'ja')?ebayLinks(psaSrc(c,'ja').name,psaSrc(c,'ja').lid,'ja'):''}</div></div></div>`}
+const numOf=l=>{const t=String(l||'');return /^\d+$/.test(t)?String(parseInt(t,10)):t};
+const pcLink=q=>`https://www.pricecharting.com/search-products?q=${enc(q.replace(/\s+/g,' ').trim())}&type=prices`;
+async function enNameOf(c){if(!c)return null;if(c.lang==='en')return c.name;if(c.lang==='es'){try{const r=await api(`en/cards/${enc(c.id)}`,7*DAY);if(r&&r.name)return r.name}catch(e){}return c.name}return c.eq?c.eq.name:null}
+function psaSection(c){const has=l=>!!psaSrc(c,l);
+ const col=(l,title,body)=>`<div class="psac" id="psa-${l}"><h4><i class="flag ${l}"></i>${title}</h4>${body}</div>`;
+ const wait='<div class="pcl"><span class="shim"></span></div><div class="pdat"></div>';
+ return `<div class="pbox"><h3>Precios PSA por nota</h3><p class="src">PriceCharting recoge el precio de cada nota (PSA 10, 9.5, 9, 8, 7…) de las cartas en inglés y japonés con sus ventas reales. Su web no deja copiar esos datos de forma automática, así que cada botón abre directamente la ficha de esta carta con todas las notas.</p>
+ <div class="psag">${col('es','Versión española','<p>PriceCharting no registra cartas en español y ninguna otra fuente separa sus ventas graduadas. Mira las ventas cerradas reales en eBay:</p><div class="pcl"><span class="shim"></span></div>')}
+ ${col('en','Versión inglesa',has('en')?wait:'<p>Sin carta internacional equivalente.</p>')}
+ ${col('ja','Versión japonesa',has('ja')?wait:`<p>${c.cat==='pokemon'?'Sin carta japonesa equivalente.':'Entrenadores y Energías no tienen equivalencia automática.'}</p>`)}</div>
+ <p class="src" style="margin-top:8px">${PSA.key?'Las cifras de las tablas son la mediana de ventas completadas, precios por <a href="https://www.pokeinvest.io" target="_blank" rel="noopener">PokeInvest</a>.':'¿Quieres ver además las cifras aquí dentro? Es opcional: <a href="#" id="kopen">añade una clave gratuita de PokeInvest</a>.'}</p></div>`}
 async function fillPSA(c){const ko=$('#kopen');if(ko)ko.onclick=e=>{e.preventDefault();keyDialog(()=>openCard(c))};
+ const intl=psaSrc(c,'en'),jp=psaSrc(c,'ja');
+ const enName=intl?await enNameOf(intl):await enNameOf(c);
+ // español: ventas de eBay
+ const esBox=$('#psa-es .pcl');if(esBox)esBox.outerHTML=ebayLinks(c.lang==='es'?c.name:(enName||c.name),numOf(c.lid),'es');
+ if(intl){const box=$('#psa-en');if(box&&box.isConnected){const setEn=(SNAPIDX.en.get(intl.setId)||{}).name||intl.setName||'';
+  box.querySelector('.pcl').outerHTML=`<a class="btn y" target="_blank" rel="noopener" href="${esc(pcLink(`${enName||intl.name} ${numOf(intl.lid)} ${setEn}`))}">PSA 10 · 9.5 · 9 · 8 · 7 en PriceCharting</a>${ebayLinks(enName||intl.name,numOf(intl.lid),'en')}`}}
+ if(jp){const box=$('#psa-ja');if(box&&box.isConnected){const jn=c.lang==='ja'?(c.eq&&c.eq.name):enName;const setJa=expPrefix('ja',jp.setId);
+  const q=jn?`${jn} ${numOf(jp.lid)} japanese ${setJa}`:`pokemon japanese ${setJa||jp.setName||''}`;
+  box.querySelector('.pcl').outerHTML=`<a class="btn y" target="_blank" rel="noopener" href="${esc(pcLink(q))}">PSA 10 · 9.5 · 9 · 8 · 7 en PriceCharting</a>${ebayLinks(jn||jp.name,numOf(jp.lid),'ja')}`}}
  for(const l of['en','ja']){const src=psaSrc(c,l);const box=$('#psa-'+l);if(!src||!box)continue;
   let v=await psaCached(src);if(!v&&PSA.key)v=await psaFetch(src);if(!box.isConnected)return;
-  const p=box.querySelector('p');if(!v){p.textContent=PSAERR.nokey;continue}
-  if(v.err){p.textContent=PSAERR[v.err]||PSAERR.http;continue}
-  c.psa=c.psa||{};c.psa[l]=v;p.outerHTML=psaTable(v)}}
+  const d=box.querySelector('.pdat');if(!d||!v)continue;
+  if(v.err){d.innerHTML=`<p>${esc(PSAERR[v.err]||PSAERR.http)}</p>`;continue}
+  c.psa=c.psa||{};c.psa[l]=v;d.innerHTML=psaTable(v)}}
 const psa10=v=>{if(!v||!v.g)return null;const x=v.g['10'];return x?x.usd*USD_EUR:null};
 /* ---------- imágenes: cadena de respaldos ---------- */
 const LIM='https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpc/';
@@ -522,12 +539,12 @@ function setCover(lang,s){const tx=`<span class="tx">${esc(s.name)}</span>`;cons
 function tileHTML(c,i,pl){const img=imgTag(c,false);
  return `<button class="card" data-i="${i}" aria-label="${esc(c.name)} #${esc(c.lid)}"><div class="art">${img||`<div class="ph"><b>${esc(c.name)}</b>#${esc(c.lid)}<small>Sin imagen</small></div>`}</div>
  <div class="cm"><span>#${esc(c.lid)}</span><span class="rar"></span></div><div class="cn">${esc(c.name)}</div>
- <div class="px">${['es','en','ja'].map(l=>`<div data-l="${l}" class="${l===pl?'on':''}"><span><i class="flag ${l}"></i></span><b><span class="shim"></span></b></div>`).join('')}<div class="psa" title="PSA 10 (ventas graduadas)"><span><span class="slab">PSA 10</span><i class="flag ${pl==='ja'?'ja':'en'}"></i></span><b><span class="na">—</span></b></div></div></button>`}
+ <div class="px">${['es','en','ja'].map(l=>`<div data-l="${l}" class="${l===pl?'on':''}"><span><i class="flag ${l}"></i></span><b><span class="shim"></span></b></div>`).join('')}<div class="psa" hidden title="PSA 10 (ventas graduadas)"><span><span class="slab">PSA 10</span><i class="flag ${pl==='ja'?'ja':'en'}"></i></span><b><span class="na">—</span></b></div></div></button>`}
 function paintTile(el,c,pl){
  const r=el.querySelector('.rar');if(c.rk>=0)r.innerHTML=`<i>${rarIcon(c.rk)}</i>${esc(c.rar)}`,r.className='rar r'+c.rk;
  const art=el.querySelector('.art');art.classList.toggle('holo',c.rk>=6);
  if(!art.querySelector('img')&&c.eq&&c.eq.img&&!art.dataset.eq){art.dataset.eq=1;art.classList.remove('noimg');art.innerHTML=`<img loading="lazy" src="${esc(c.eq.img)}/low.webp" alt="${esc(c.name)}" onerror="this.remove()"><span class="eqb">${c.lang==='es'?'Imagen en inglés':'Imagen versión internacional'}</span>`}
- const ps=el.querySelector('.px div.psa');if(ps){const sl=pl==='ja'?'ja':'en';ps.querySelector('.flag').className='flag '+sl;const v=c.psa&&c.psa[sl];const b=ps.querySelector('b');const p=psa10(v);b.innerHTML=p!=null?esc(eur(p)):(v&&!v.err?'<span class="na">sin ventas</span>':'<span class="na">—</span>')}
+ const ps=el.querySelector('.px div.psa');if(ps){const sl=pl==='ja'?'ja':'en';ps.querySelector('.flag').className='flag '+sl;const v=c.psa&&c.psa[sl];const b=ps.querySelector('b');const p=psa10(v);ps.hidden=p==null;b.innerHTML=p!=null?esc(eur(p)):''}
  for(const d of el.querySelectorAll('.px div[data-l]')){const l=d.dataset.l;const v=priceOf(c,l);const b=d.querySelector('b');d.classList.toggle('on',l===pl);
   if(v!=null)b.textContent=(l!==c.lang&&(l==='ja'||c.lang==='ja')?'≈ ':'')+eur(v);
   else if(c.loaded&&(c.eqDone||(l===c.lang||(c.lang!=='ja'&&l!=='ja'))))b.innerHTML='<span class="na">—</span>'}}
@@ -578,7 +595,7 @@ async function viewSet(lang,setId,stop){
    if(v.err==='badkey'||v.err==='quota'||v.err==='nokey'||v.err==='net'){toast(PSAERR[v.err]);break}
    c.psa=c.psa||{};c.psa[l]=v;paintTile(els[c.i],c,S.pl);await sleep(350)}
   busy=false;txt.textContent=t0;if(S.sort==='psa')apply()};
- $('#psab').onclick=()=>{if(!PSA.key)keyDialog(()=>{modal.close();bulk()});else bulk()};
+ $('#psab').onclick=()=>{if(!PSA.key)keyDialog(()=>{modal.close();bulk()});else bulk()};if(!PSA.key){$('#psab').hidden=true;const o=$('#sort option[value=psa]');if(o)o.remove()}
  apply();
  const hp=$('#hp'),fill=$('.fill',hp),txt=$('.txt',hp);let done=0,lastSort=0;
  const rarities=()=>{const rs=[...new Set(cards.map(c=>c.rar).filter(Boolean))].sort((a,b)=>rarRank(a)-rarRank(b));$('#rar').innerHTML='<option value="">Todas las rarezas</option>'+rs.map(r=>`<option>${esc(r)}</option>`).join('');$('#rar').value=S.rar};
