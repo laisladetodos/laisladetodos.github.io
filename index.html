@@ -542,7 +542,7 @@ const LIMI={bw1:'BLW',bw2:'EPO',bw3:'NVI',bw4:'NXD',bw5:'DEX',bw6:'DRX',dv1:'DRV
  sm1:'SUM',sm2:'GRI',sm3:'BUS','sm3.5':'SLG',sm4:'CIN',sm5:'UPR',sm6:'FLI',sm7:'CES','sm7.5':'DRM',sm8:'LOT',sm9:'TEU',det1:'DET',sm10:'UNB',sm11:'UNM',sm115:'HIF',sm12:'CEC',
  swsh1:'SSH',swsh2:'RCL',swsh3:'DAA','swsh3.5':'CPA',swsh4:'VIV','swsh4.5':'SHF',swsh5:'BST',swsh6:'CRE',swsh7:'EVS',cel25:'CEL',swsh8:'FST',swsh9:'BRS',swsh10:'ASR','swsh10.5':'PGO',swsh11:'LOR',swsh12:'SIT','swsh12.5':'CRZ',
  sv01:'SVI',sv02:'PAL',sv03:'OBF','sv03.5':'MEW',sv04:'PAR','sv04.5':'PAF',sv05:'TEF',sv06:'TWM','sv06.5':'SFA',sv07:'SCR',sv08:'SSP','sv08.5':'PRE',sv09:'JTG',sv10:'DRI','sv10.5b':'BLK','sv10.5w':'WHT',svp:'SVP',sve:'SVE',
- me01:'MEG',me02:'PFL','me02.5':'ASC',me03:'POR',me04:'CRI',me05:'PBL',mep:'MEP',mee:'MEE'};
+ me01:'MEG',me02:'PFL','me02.5':'ASC',me03:'POR',me04:'CRI',me05:'PBL',me06:'DLR','30th':'30C',mep:'MEP',mee:'MEE',bwp:'BWP',xyp:'XYP',smp:'SMP'};
 const limIntl=(sid,lid,lang,big)=>{const k=LIMI[sid];const n=parseInt(lid,10);if(!k||isNaN(n)||!/^\d+$/.test(String(lid).trim()))return null;return `https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/${k}/${k}_${String(n).padStart(3,'0')}_R_${lang==='es'?'ES':'EN'}_${big?'LG':'SM'}.png`};
 /* pokemontcg.io devuelve un reverso de carta de 640x892 cuando no tiene la imagen: se trata como error */
 document.addEventListener('load',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.naturalWidth===640&&t.naturalHeight===892&&/images\.pokemontcg\.io/.test(t.currentSrc||t.src))t.dispatchEvent(new Event('error'))},true);
@@ -592,10 +592,10 @@ function setCover(lang,s,sealed){const tx=`<span class="tx">${esc(s.name)}</span
 /* ---------- portadas de respaldo: si una colección no tiene logo, se usan sus propias cartas ---------- */
 const COVQ=[];let covRun=0;
 function covNext(){while(covRun<3&&COVQ.length){const job=COVQ.shift();covRun++;job().catch(()=>{}).finally(()=>{covRun--;covNext()})}}
-async function coverImgs(lang,id){const key='cov4:'+lang+':'+id;const ch=await store.get(key);if(ch&&ch.v&&Date.now()-ch.t<30*DAY)return ch.v;
+async function coverImgs(lang,id){const key='cov5:'+lang+':'+id;const ch=await store.get(key);if(ch&&ch.v&&Date.now()-ch.t<30*DAY)return ch.v;
  const v={imgs:[],intl:false};
  try{const d=await api(`${lang}/sets/${enc(id)}`,7*DAY);const all=(d&&d.cards)||[];
-  if(lang!=='ja'){const sid=d&&d.serie&&d.serie.id;const cards=all.slice().reverse().slice(0,3);
+  if(lang!=='ja'){const sid=d&&d.serie&&d.serie.id;const rv=all.slice().reverse();const cards=[...rv.filter(b=>/^\d+$/.test(b.localId)),...rv.filter(b=>!/^\d+$/.test(b.localId))].slice(0,3);
    v.imgs=cards.map(b=>[...new Set([b.image&&b.image+'/low.webp',limIntl(id,b.localId,lang,false),sid&&`${ASSET}${lang}/${sid}/${id}/${b.localId}/low.webp`,sid&&`${ASSET}en/${sid}/${id}/${b.localId}/low.webp`,limIntl(id,b.localId,'en',false),ptcgImg(id,b.localId,false)].filter(Boolean))])}
   else{const step=Math.max(1,Math.floor(all.length/14));const pick=[];for(let k=0;k<all.length&&pick.length<16;k+=step)pick.push(all[k]);
    for(const b of pick){if(v.imgs.length>=3)break;const raw=await api(`ja/cards/${enc(b.id)}`,20*H);if(!raw)continue;const c=compact(raw,'ja');
@@ -608,7 +608,7 @@ async function coverImgs(lang,id){const key='cov4:'+lang+':'+id;const ch=await s
 const imgOk=b=>[...b.querySelectorAll('img')].some(i=>i.complete&&i.naturalWidth>0);
 const imgWait=b=>[...b.querySelectorAll('img')].some(i=>!i.complete);
 function checkCover(box,tries=0){if(!box.isConnected||box.dataset.cov||imgOk(box))return;if(imgWait(box)&&tries<5){setTimeout(()=>checkCover(box,tries+1),1500);return}
- box.dataset.cov=1;COVQ.push(async()=>{const v=await coverImgs(box.dataset.l,box.dataset.id);if(!box.isConnected||!v.imgs.length)return;const tx=box.querySelector('.tx');const name=tx?tx.textContent:'';
+ box.dataset.cov=1;COVQ.push(async()=>{const v=await coverImgs(box.dataset.l,box.dataset.id);if(!box.isConnected||!v.imgs.length||imgOk(box))return;const tx=box.querySelector('.tx');const name=tx?tx.textContent:'';
   box.classList.remove('noimg');box.innerHTML=`<div class="fan">${v.imgs.map(u=>{const L=Array.isArray(u)?u:[u];return `<img src="${esc(L[0])}" alt="" data-alt="${esc(JSON.stringify(L.slice(1).map(x=>[x,''])))}" onerror="__imf(this)">`}).join('')}</div><span class="tx">${esc(name)}</span>${v.intl?'<span class="eqb">Cartas en versión internacional</span>':''}`});covNext()}
 const covIO='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){covIO.unobserve(e.target);setTimeout(()=>checkCover(e.target),900)}}),{rootMargin:'300px'}):null;
 new MutationObserver(()=>{for(const b of document.querySelectorAll('.logo[data-id]:not([data-w])')){b.dataset.w=1;if(covIO)covIO.observe(b);else setTimeout(()=>checkCover(b),900)}}).observe(app,{childList:true,subtree:true});
