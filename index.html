@@ -798,7 +798,7 @@ function shopQ(p,nm,lang,s){const name=p[1];const sn=s&&s.name||'';
  if(lang==='es'){const base=nm.replace(/ · /g,' ');return `Pokémon ${sn&&!norm(base).includes(norm(sn))?sn+' ':''}${base} español`}
  return `Pokémon ${name}${lang==='ja'?' japonés':' inglés'}`.replace(/\s+/g,' ')}
 function prodImgs(id,lang,big){const k=String(id);const t=SI.tp&&SI.tp.m&&SI.tp.m[k];const e=lang==='es'&&SI.es&&SI.es.m&&SI.es.m[k];const L=[];
- if(e)L.push([(SI.es.p||'')+e,'']);
+ if(e){const u=(SI.es.p||'')+e;if(big&&/\/\d+px-/.test(u))L.push([u.replace(/\/\d+px-/,'/600px-'),'']);L.push([u,''])}
  if(t){const lb=lang==='es'?'Foto de la versión inglesa':'';if(big)L.push([`https://tcgplayer-cdn.tcgplayer.com/product/${t}_in_1000x1000.jpg`,lb],[`https://tcgplayer-cdn.tcgplayer.com/product/${t}_400w.jpg`,lb]);L.push([tpU(t),lb])}
  return L}
 function prodHTML(p,nm,lang,s,ctx){const[id,name,cat,trend,low,avg,avg7,avg30]=p;const tr=pos(avg7)&&pos(avg30)?(avg7/avg30-1)*100:null;const set=s||ctx||null;
