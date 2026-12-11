@@ -252,8 +252,11 @@ dialog.modal::backdrop{background:#0b1030cc;backdrop-filter:blur(3px)}
 
 <style>
 .prods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px;margin:16px 0 40px}
-.prod{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:14px;align-items:start}
-.prod .ic{width:64px;height:64px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--panel2)}
+.prod{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:14px;align-items:start}
+.prod .ic{width:104px;height:120px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--panel2);position:relative;overflow:hidden}
+.prod .ic.hasimg{background:#fff}.prod .ic.hasimg>svg{display:none}
+.prod .ic img{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);object-fit:contain}
+.prod .ic .iclbl{position:absolute;left:0;right:0;bottom:0;background:#000b;color:#fff;font-size:10px;font-weight:800;text-align:center;padding:2px 3px;line-height:1.2}
 .prod .ic svg{width:48px;height:48px}
 .prod h3{font-family:"Nunito",system-ui,sans-serif;font-weight:800;font-size:16px;line-height:1.25}
 .prod .orig{font-size:12.5px;color:var(--soft);font-weight:600;margin-top:2px}
@@ -281,6 +284,7 @@ footer p{max-width:90ch}
       <p><b>Versión española:</b> tendencia de Cardmarket en euros. Cardmarket agrupa la misma carta en todos los idiomas europeos, así que es el precio de referencia al que se compra la copia en español desde España.</p>
       <p><b>Versión inglesa:</b> precio de mercado de TCGplayer, donde solo se venden copias en inglés, pasado a euros con el cambio del día. Si TCGplayer no tiene dato, se usa Cardmarket y se indica.</p>
       <p><b>Versión japonesa:</b> tendencia de Cardmarket de la carta japonesa. En colecciones en inglés o español se busca automáticamente la carta japonesa con el mismo Pokémon, la misma ilustración y los mismos PS; por eso aparece con «≈». Entrenadores y Energías no tienen equivalencia automática.</p>
+      <p><b>Fotos de productos:</b> catálogo de TCGplayer para el embalaje inglés y japonés, y <a href="https://www.wikidex.net" style="color:var(--yel)">WikiDex</a> para el embalaje en español. Si un producto no tiene foto en español, se muestra la inglesa y se indica.</p>
       <p><b>Sellados:</b> tendencia, media de 30 días y precio más bajo publicado en Cardmarket. Los productos exclusivos de EE. UU. (Pokémon Center, checklane, cadenas americanas) se ocultan por defecto en español.</p>
       <p><b>PSA:</b> cada carta enlaza a su ficha de <a href="https://www.pricecharting.com" style="color:var(--yel)">PriceCharting</a>, que tiene el precio de todas las notas (PSA 10, 9.5, 9, 8, 7…) de las versiones inglesa y japonesa. PriceCharting no permite copiar sus precios a otras webs, así que no se muestran aquí dentro. Las cartas en español graduadas no tienen registro en ninguna fuente, así que se enlazan sus ventas cerradas de eBay. Si quieres ver cifras dentro de la web, puedes añadir una clave gratuita de PokeInvest (opcional). <a href="#" id="kfoot" style="color:var(--yel)">Gestionar clave</a></p>
     </details>
@@ -730,8 +734,9 @@ function trName(name,lang,setId){if(lang==='en')return name;let n=name;
  for(const[re,to]of STR)n=n.replace(re,to);return n}
 const SS={q:'',sort:'cat',cat:'',us:false};
 async function viewSealedList(lang,_s,stop){
+ loadSealImgs();
  app.innerHTML=`<div class="band"><div class="title-row"><div><h1>Productos sellados en ${LANG[lang].name.toLowerCase()}</h1></div></div></div>`+loading('Abriendo el almacén de sobres…');
- const sets=await loadSets(lang);if(stop())return;
+ const sets=await loadSets(lang);await loadSealImgs();if(stop())return;
  if(!SNAP.exp){app.innerHTML+=`<div class="empty"><b>Falta el catálogo de sellados</b>Esta copia de la web no incluye los datos de Cardmarket.</div>`;$('.spin')&&$('.spin').remove();$('.wait')&&$('.wait').remove();return}
  const withS=sets.filter(s=>!s.hidden&&sealedOf(lang,s.id).length);
  app.innerHTML=`<div class="band"><div class="title-row"><div><h1>Productos sellados en ${LANG[lang].name.toLowerCase()}</h1><p class="lede">Sobres, cajas, Cajas de Entrenador Élite, blísteres, latas y colecciones de cada expansión, con su precio en euros en Cardmarket, el mercado donde se compra desde España.</p></div></div>
@@ -753,15 +758,23 @@ async function viewSealedList(lang,_s,stop){
   found.sort((a,b)=>(b[1][3]||0)-(a[1][3]||0));
   ph.innerHTML=found.length?`<h2>Productos que coinciden con «${esc(q)}»</h2><p class="lede">${found.length} productos${found.length>60?', se muestran los 60 más caros':''}.</p><div class="prods">${found.slice(0,60).map(([s,p,nm])=>prodHTML(p,nm,lang,s)).join('')}</div>`:''};
  let t;$('#q').oninput=()=>{clearTimeout(t);t=setTimeout(draw,160)};$('#sort').onchange=draw;draw()}
+const SI={tp:null,es:null,p:null};
+function loadSealImgs(){if(SI.p)return SI.p;const get=f=>fetch(f,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
+ SI.p=Promise.all([get('sealed-tp.json'),get('sealed-es.json')]).then(([a,b])=>{SI.tp=a;SI.es=b});return Promise.race([SI.p,sleep(4000)])}
+const tpU=pid=>`https://tcgplayer-cdn.tcgplayer.com/product/${pid}_200w.jpg`;
+function prodImg(id,lang){const k=String(id);const t=SI.tp&&SI.tp.m&&SI.tp.m[k];
+ if(lang==='es'){const e=SI.es&&SI.es.m&&SI.es.m[k];if(e)return{u:(SI.es.p||'')+e,lbl:''};return t?{u:tpU(t),lbl:'Foto de la versión inglesa'}:null}
+ return t?{u:tpU(t),lbl:''}:null}
 function prodHTML(p,nm,lang,s){const[id,name,cat,trend,low,avg,avg7,avg30]=p;const tr=pos(avg7)&&pos(avg30)?(avg7/avg30-1)*100:null;
  const q=lang==='es'?nm+' pokemon español':lang==='ja'?name+' pokemon japonés':name+' pokemon inglés';
- return `<article class="prod"><div class="ic">${scIcon(cat,SCOL[cat]||'#555')}</div><div><h3>${esc(nm)}</h3>${nm!==name?`<div class="orig">${esc(name)}</div>`:''}${s?`<div class="orig">${esc(s.name)}</div>`:''}
+ const im=prodImg(id,lang);
+ return `<article class="prod"><div class="ic${im?' hasimg':''}">${scIcon(cat,SCOL[cat]||'#555')}${im?`<img loading="lazy" src="${esc(im.u)}" alt="${esc(nm)}" onerror="this.parentNode.classList.remove('hasimg');this.remove()">${im.lbl?`<span class="iclbl">${esc(im.lbl)}</span>`:''}`:''}</div><div><h3>${esc(nm)}</h3>${nm!==name?`<div class="orig">${esc(name)}</div>`:''}${s?`<div class="orig">${esc(s.name)}</div>`:''}
  <div class="pr"><b>${pos(trend)?eur(trend):'Sin precio'}</b>${pos(avg30)?`<span>Media 30 días ${eur(avg30)}</span>`:''}${pos(low)?`<span>Desde ${eur(low)}</span>`:''}${tr!=null?`<span class="${tr>=0?'up':'dn'}">${tr>=0?'▲':'▼'} ${Math.abs(tr).toFixed(0)} %</span>`:''}</div>
  <div class="m" style="margin-top:6px">${USONLY.test(name)?'<span class="tag new">Exclusivo EE. UU.</span>':''}${/\bCase\b/.test(name)?'<span class="tag">Case: varias unidades precintadas</span>':''}<span class="tag">${(SCAT[cat]||['Otros'])[0]}</span></div>
  <div class="links"><a class="btn" target="_blank" rel="noopener" href="${cmLink(name)}">Cardmarket</a><a class="btn y" target="_blank" rel="noopener" href="https://www.google.es/search?tbm=shop&q=${enc(q)}">Tiendas en España</a></div></div></article>`}
 async function viewSealedSet(lang,setId,stop){
  app.innerHTML=loading('Abriendo el almacén de sobres…');
- await loadSets(lang).catch(()=>{});if(stop())return;
+ await Promise.all([loadSets(lang).catch(()=>{}),loadSealImgs()]);if(stop())return;
  const s=setInfo(lang,setId)||{id:setId,name:setId};const all=sealedOf(lang,setId);
  app.innerHTML=`<div class="band"><div class="crumbs"><a href="#/sealed/${lang}">Productos sellados en ${LANG[lang].name.toLowerCase()}</a><span>›</span><span>${esc(s.serieName||'')}</span></div>
  <section class="sethead"><div class="logo" data-l="${lang}" data-id="${esc(s.id)}">${setCover(lang,s)}</div>
