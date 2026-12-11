@@ -537,6 +537,15 @@ const psa10=v=>{if(!v||!v.g)return null;const x=v.g['10'];return x?x.usd*USD_EUR
 const LIM='https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpc/';
 const LIMOK=/^(SM|SV|S\d|S-P|M\d|M-P|MBG|MC|MF|WCS)/;const LIMALIAS={'SV-P':'SVP','M-P':'MP','SM-P':'SMP','S-P':'SP'};
 const limImg=(sid,lid,sz)=>{const n=parseInt(lid,10);const k=LIMALIAS[sid]||sid;return isNaN(n)||/[+]/.test(k)?null:`${LIM}${k}/${k}_${n}_R_JP_${sz}.png`};
+/* escaneos de Limitless en inglés y en español (Negro y Blanco en adelante) */
+const LIMI={bw1:'BLW',bw2:'EPO',bw3:'NVI',bw4:'NXD',bw5:'DEX',bw6:'DRX',dv1:'DRV',bw7:'BCR',bw8:'PLS',bw9:'PLF',bw10:'PLB',bw11:'LTR',xy0:'KSS',xy1:'XY',xy2:'FLF',xy3:'FFI',xy4:'PHF',xy5:'PRC',dc1:'DCR',xy6:'ROS',xy7:'AOR',xy8:'BKT',xy9:'BKP',g1:'GEN',xy10:'FCO',xy11:'STS',xy12:'EVO',
+ sm1:'SUM',sm2:'GRI',sm3:'BUS','sm3.5':'SLG',sm4:'CIN',sm5:'UPR',sm6:'FLI',sm7:'CES','sm7.5':'DRM',sm8:'LOT',sm9:'TEU',det1:'DET',sm10:'UNB',sm11:'UNM',sm115:'HIF',sm12:'CEC',
+ swsh1:'SSH',swsh2:'RCL',swsh3:'DAA','swsh3.5':'CPA',swsh4:'VIV','swsh4.5':'SHF',swsh5:'BST',swsh6:'CRE',swsh7:'EVS',cel25:'CEL',swsh8:'FST',swsh9:'BRS',swsh10:'ASR','swsh10.5':'PGO',swsh11:'LOR',swsh12:'SIT','swsh12.5':'CRZ',
+ sv01:'SVI',sv02:'PAL',sv03:'OBF','sv03.5':'MEW',sv04:'PAR','sv04.5':'PAF',sv05:'TEF',sv06:'TWM','sv06.5':'SFA',sv07:'SCR',sv08:'SSP','sv08.5':'PRE',sv09:'JTG',sv10:'DRI','sv10.5b':'BLK','sv10.5w':'WHT',svp:'SVP',sve:'SVE',
+ me01:'MEG',me02:'PFL','me02.5':'ASC',me03:'POR',me04:'CRI',me05:'PBL',mep:'MEP',mee:'MEE'};
+const limIntl=(sid,lid,lang,big)=>{const k=LIMI[sid];const n=parseInt(lid,10);if(!k||isNaN(n)||!/^\d+$/.test(String(lid).trim()))return null;return `https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/${k}/${k}_${String(n).padStart(3,'0')}_R_${lang==='es'?'ES':'EN'}_${big?'LG':'SM'}.png`};
+/* pokemontcg.io devuelve un reverso de carta de 640x892 cuando no tiene la imagen: se trata como error */
+document.addEventListener('load',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.naturalWidth===640&&t.naturalHeight===892&&/images\.pokemontcg\.io/.test(t.currentSrc||t.src))t.dispatchEvent(new Event('error'))},true);
 const PTCG='https://images.pokemontcg.io/';
 const PTM={'2011bw':'mcd11','2012bw':'mcd12','2014xy':'mcd14','2015xy':'mcd15','2016xy':'mcd16','2017sm':'mcd17','2018sm':'mcd18','2019sm':'mcd19','2021swsh':'mcd21','2022swsh':'mcd22','2023sv':'mcd23','2024sv':'mcd24','cel25cc':'cel25c','swsh10.5':'pgo','sv10.5b':'zsv10pt5','sv10.5w':'rsv10pt5','tk-ex-latia':'tk1a','tk-ex-latio':'tk1b','tk-ex-p':'tk2a','tk-ex-m':'tk2b'};
 function ptcgSet(id){if(PTM[id])return PTM[id];let m;
@@ -550,8 +559,10 @@ window.__imf=function(el){let a=[];try{a=JSON.parse(el.dataset.alt||'[]')}catch(
  else{box.classList.add('noimg');if(box.classList.contains('art')){const ph=document.createElement('div');ph.className='ph';ph.innerHTML='<b></b><small>Sin imagen</small>';ph.firstChild.textContent=el.alt;box.appendChild(ph)}el.remove()}};
 function cardImgs(c,big){const L=[],w=big?'/high.webp':'/low.webp',p=big?'/high.png':'/low.png';
  if(c.img)L.push([c.img+w,''],[c.img+p,'']);
+ if(c.lang==='es'&&c.setId){const u=limIntl(c.setId,c.lid,'es',big);if(u)L.push([u,''])}
  if(c.lang==='es'&&c.wdx)L.push([c.wdx,'']);
  if(c.lang==='es'&&c.enImg)L.push([c.enImg+w,'Imagen en inglés'],[c.enImg+p,'Imagen en inglés']);
+ if(c.lang!=='ja'&&c.setId&&c.lid){const u=limIntl(c.setId,c.lid,'en',big);if(u)L.push([u,c.lang==='es'?'Imagen en inglés':''])}
  if(c.lang!=='ja'&&c.setId&&c.lid)L.push([ptcgImg(c.setId,c.lid,big),c.lang==='es'?'Imagen en inglés':'']);
  if(c.lang==='ja'&&LIMOK.test(c.setId||'')){const u=limImg(c.setId,c.lid,big?'LG':'SM');if(u)L.push([u,''])}
  if(c.lang==='ja'&&c.eq)for(const x of cardImgs(c.eq,big))L.push([x[0],'Imagen versión internacional']);
@@ -576,16 +587,16 @@ function setCover(lang,s,sealed){const tx=`<span class="tx">${esc(s.name)}</span
  if(L.length)return `<img loading="lazy" src="${esc(L[0])}" alt="" data-alt="${esc(JSON.stringify(L.slice(1).map(u=>[u,''])))}" onerror="__imf(this)">${tx}`;
  if(lang==='ja'&&LIMOK.test(s.id)&&s.total>2&&limImg(s.id,1,'SM')){const n=s.total,o=s.official||n;return `<div class="fan">${[0,1,2].map(k=>{const L=[...new Set([n-2+k,o-2+k,3-k,1])].filter(x=>x>0).map(x=>limImg(s.id,x,'SM'));return `<img loading="lazy" src="${esc(L[0])}" alt="" data-alt="${esc(JSON.stringify(L.slice(1).map(u=>[u,''])))}" onerror="__imf(this)">`}).join('')}</div>${tx}`}
  if(lang!=='ja'&&s.serieId&&s.total>2){const n=s.total,u=(l,x)=>`${ASSET}${l}/${s.serieId}/${s.id}/${x}/low.webp`;
-  return `<div class="fan">${[n-2,n-1,n].map(x=>{const L=[...new Set([u(lang,String(x).padStart(3,'0')),u(lang,x),u('en',String(x).padStart(3,'0')),u('en',x)])];return `<img loading="lazy" src="${esc(L[0])}" alt="" data-alt="${esc(JSON.stringify(L.slice(1).map(v=>[v,''])))}" onerror="__imf(this)">`}).join('')}</div>${tx}`}
+  return `<div class="fan">${[n-2,n-1,n].map(x=>{const L=[...new Set([u(lang,String(x).padStart(3,'0')),u(lang,x),limIntl(s.id,String(x),lang,false),u('en',String(x).padStart(3,'0')),u('en',x),limIntl(s.id,String(x),'en',false)].filter(Boolean))];return `<img loading="lazy" src="${esc(L[0])}" alt="" data-alt="${esc(JSON.stringify(L.slice(1).map(v=>[v,''])))}" onerror="__imf(this)">`}).join('')}</div>${tx}`}
  return tx}
 /* ---------- portadas de respaldo: si una colección no tiene logo, se usan sus propias cartas ---------- */
 const COVQ=[];let covRun=0;
 function covNext(){while(covRun<3&&COVQ.length){const job=COVQ.shift();covRun++;job().catch(()=>{}).finally(()=>{covRun--;covNext()})}}
-async function coverImgs(lang,id){const key='cov3:'+lang+':'+id;const ch=await store.get(key);if(ch&&ch.v&&Date.now()-ch.t<30*DAY)return ch.v;
+async function coverImgs(lang,id){const key='cov4:'+lang+':'+id;const ch=await store.get(key);if(ch&&ch.v&&Date.now()-ch.t<30*DAY)return ch.v;
  const v={imgs:[],intl:false};
  try{const d=await api(`${lang}/sets/${enc(id)}`,7*DAY);const all=(d&&d.cards)||[];
   if(lang!=='ja'){const sid=d&&d.serie&&d.serie.id;const cards=all.slice().reverse().slice(0,3);
-   v.imgs=cards.map(b=>[...new Set([b.image&&b.image+'/low.webp',sid&&`${ASSET}${lang}/${sid}/${id}/${b.localId}/low.webp`,sid&&`${ASSET}en/${sid}/${id}/${b.localId}/low.webp`,ptcgImg(id,b.localId,false)].filter(Boolean))])}
+   v.imgs=cards.map(b=>[...new Set([b.image&&b.image+'/low.webp',limIntl(id,b.localId,lang,false),sid&&`${ASSET}${lang}/${sid}/${id}/${b.localId}/low.webp`,sid&&`${ASSET}en/${sid}/${id}/${b.localId}/low.webp`,limIntl(id,b.localId,'en',false),ptcgImg(id,b.localId,false)].filter(Boolean))])}
   else{const step=Math.max(1,Math.floor(all.length/14));const pick=[];for(let k=0;k<all.length&&pick.length<16;k+=step)pick.push(all[k]);
    for(const b of pick){if(v.imgs.length>=3)break;const raw=await api(`ja/cards/${enc(b.id)}`,20*H);if(!raw)continue;const c=compact(raw,'ja');
     if(c.img){v.imgs.push(c.img+'/low.webp');continue}if(c.cat!=='pokemon'||!c.dex.length)continue;
@@ -684,7 +695,7 @@ async function viewSet(lang,setId,stop){
   if(S.sort!=='num'&&Date.now()-lastSort>1500){lastSort=Date.now();apply()}},stop).then(async()=>{if(stop())return;
   for(const c of cards)for(const l of['en','ja']){const src=psaSrc(c,l);if(!src)continue;const v=await psaCached(src);if(v){c.psa=c.psa||{};c.psa[l]=v}}
   rarities();repaint();apply();if(S.mode===lang)txt.textContent=`Listo: ${cards.filter(c=>priceIn(c,lang)!=null).length} de ${cards.length} cartas con precio en ${LANG[lang].name.toLowerCase()}.`;
-  if(lang==='es'){const miss=cards.filter(c=>!c.img&&!c.limOnly);const en=SNAPIDX.en.get(setId);wikidexFill(miss,set.name,en&&en.name,c=>{if(S.mode==='es')paintTile(els[c.i],c,'es')},stop)}});
+  if(lang==='es'&&!LIMI[setId]){const miss=cards.filter(c=>!c.img&&!c.limOnly);const en=SNAPIDX.en.get(setId);wikidexFill(miss,set.name,en&&en.name,c=>{if(S.mode==='es')paintTile(els[c.i],c,'es')},stop)}});
  // equivalencias en otro idioma (solo cuando se piden)
  let eqJob=null;
  const ensureEq=m=>{if(m===lang)return;if(!eqJob)eqJob=details.then(async()=>{if(stop())return;const pk=cards.filter(c=>!c.eqDone);let d2=0;lbl.textContent='EXP';hp.classList.add('eq');
